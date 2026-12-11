@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body { @apply bg-slate-100 text-slate-900 antialiased; font-family: var(--font-sans); }
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent px-3 py-2 text-sm font-semibold
+      transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-1
+      disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary { @apply bg-slate-900 text-white hover:bg-slate-700; }
+  .btn-accent { @apply bg-amber-500 text-slate-900 hover:bg-amber-400; }
+  .btn-outline { @apply border-slate-300 bg-white text-slate-900 hover:bg-slate-50; }
+  .btn-ghost { @apply text-slate-700 hover:bg-slate-200/70; }
+  .btn-danger { @apply text-red-700 hover:bg-red-50; }
+  .btn-sm { @apply px-2 py-1.5 text-xs; }
+
+  .input {
+    @apply w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900
+      placeholder:text-slate-400 focus:border-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-500/40;
+  }
+  .input-num { @apply text-right tabular-nums; }
+
+  .card { @apply rounded-xl border border-slate-200 bg-white shadow-sm; }
+  .label { @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600; }
+
+  .sheet-input {
+    @apply min-w-0 w-full bg-transparent px-0.5 py-0 text-inherit outline-none rounded-sm
+      hover:bg-amber-50/90 focus:bg-amber-100/80 focus:ring-1 focus:ring-amber-500/70;
+  }
+}
+
+@media print {
+  .sheet-input { background: transparent !important; box-shadow: none !important; }
+  .sheet-input::placeholder { color: transparent !important; }
+}
+
+/* hide number spinners — they get in the way of fast typing */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+
+@media print {
+  @page { size: A4 portrait; margin: 8mm; }
+  html, body { width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .no-print { display: none !important; }
+  .print-page-break { break-after: page; page-break-after: always; }
+  /* 4px inset prevents Chrome from clipping the 0.5px outer bleed of 1px border-collapse right borders */
+  .print-sheet {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 2px 4px !important;
+  }
+  [data-testid="print-sheet"] table.border-collapse {
+    border-right: 1px solid #0f172a !important;
+  }
+}
+
+/* Mirrors @media print while generating a direct PDF download */
+.pdf-exporting .no-print { display: none !important; }
+.pdf-exporting .print\:hidden { display: none !important; }
+.pdf-exporting .print\:block { display: block !important; }
+.pdf-exporting .print\:inline { display: inline !important; }
+.pdf-exporting .print-sheet {
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 4px 6px !important;
+  background: #fff !important;
+}
+.pdf-exporting [data-testid="print-sheet"] table.border-collapse {
+  border-right: 1px solid #0f172a !important;
+}
