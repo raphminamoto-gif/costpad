@@ -25,17 +25,15 @@ public class MainActivity extends BridgeActivity {
             controller.setAppearanceLightStatusBars(false);
         }
 
-        // Pad root content for status bar, navigation bar, and soft keyboard (IME)
-        // so the top buttons never overlap the notification bar and inputs stay visible.
+        // Pad root content ONLY for status bar & navigation bar (never IME, which
+        // Android adjustResize already handles — adding IME here double-pads the keyboard!).
         View content = findViewById(android.R.id.content);
         if (content != null) {
             content.setBackgroundColor(Color.parseColor("#0F172A"));
             ViewCompat.setOnApplyWindowInsetsListener(content, (v, windowInsets) -> {
-                Insets bars = windowInsets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime()
-                );
+                Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
                 v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-                return WindowInsetsCompat.CONSUMED;
+                return windowInsets;
             });
         }
     }
