@@ -54,11 +54,16 @@ function MobileFitPaper({ children }) {
   const [innerH, setInnerH] = useState(null);
 
   const PAPER_W = 820;
+  const scale = mode === 'fit' ? fitScale : mode;
+  const scaleRef = useRef(scale);
+  scaleRef.current = scale;
+  const fitRef = useRef(fitScale);
+  fitRef.current = fitScale;
 
   useEffect(() => {
     const measure = () => {
       if (outerRef.current) {
-        const w = outerRef.current.clientWidth;
+        const w = outerRef.current.clientWidth - 8;
         if (w > 0) setFitScale(Math.min(1, Number((w / PAPER_W).toFixed(3))));
       }
       if (innerRef.current) {
@@ -76,12 +81,73 @@ function MobileFitPaper({ children }) {
     };
   }, []);
 
-  const scale = mode === 'fit' ? fitScale : mode;
+  // Native two-finger pinch-to-zoom (non-passive so Android WebView lets us zoom only the paper)
+  useEffect(() => {
+    const el = outerRef.current;
+    if (!el) return;
+    let pinch = null;
+
+    const getDist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const getMid = (t) => ({
+      x: (t[0].clientX + t[1].clientX) / 2,
+      y: (t[0].clientY + t[1].clientY) / 2,
+    });
+
+    const onStart = (e) => {
+      if (e.touches.length === 2) {
+        const rect = el.getBoundingClientRect();
+        const mid = getMid(e.touches);
+        const curScale = scaleRef.current;
+        pinch = {
+          startDist: getDist(e.touches) || 1,
+          startScale: curScale,
+          // Content coordinates under the pinch midpoint
+          contentX: (el.scrollLeft + (mid.x - rect.left)) / curScale,
+          contentY: (el.scrollTop + (mid.y - rect.top)) / curScale,
+        };
+      }
+    };
+
+    const onMove = (e) => {
+      if (e.touches.length === 2 && pinch) {
+        e.preventDefault();
+        const dist = getDist(e.touches);
+        const minS = Math.max(0.35, fitRef.current * 0.95);
+        const nextScale = Math.max(minS, Math.min(2.0, Number((pinch.startScale * (dist / pinch.startDist)).toFixed(3))));
+        scaleRef.current = nextScale;
+        setMode(nextScale);
+
+        const rect = el.getBoundingClientRect();
+        const mid = getMid(e.touches);
+        requestAnimationFrame(() => {
+          el.scrollLeft = Math.max(0, pinch.contentX * nextScale - (mid.x - rect.left));
+          el.scrollTop = Math.max(0, pinch.contentY * nextScale - (mid.y - rect.top));
+        });
+      }
+    };
+
+    const onEnd = (e) => {
+      if (e.touches.length < 2) pinch = null;
+    };
+
+    el.addEventListener('touchstart', onStart, { passive: true });
+    el.addEventListener('touchmove', onMove, { passive: false });
+    el.addEventListener('touchend', onEnd, { passive: true });
+    el.addEventListener('touchcancel', onEnd, { passive: true });
+    return () => {
+      el.removeEventListener('touchstart', onStart);
+      el.removeEventListener('touchmove', onMove);
+      el.removeEventListener('touchend', onEnd);
+      el.removeEventListener('touchcancel', onEnd);
+    };
+  }, []);
+
   const pct = Math.round(scale * 100);
   const stepZoom = (delta) => {
-    const next = Math.max(0.35, Math.min(1.5, Number((scale + delta).toFixed(2))));
+    const next = Math.max(0.35, Math.min(2.0, Number((scale + delta).toFixed(2))));
     setMode(next);
   };
+  const isZoomed = scale > fitScale + 0.02;
 
   return (
     <div className="space-y-2.5">
@@ -129,9 +195,7 @@ function MobileFitPaper({ children }) {
       </div>
 
       <p className="text-center text-[11px] text-slate-500">
-        {mode === 'fit'
-          ? 'Fitted to screen · tap 100% or + to zoom in and edit cells directly.'
-          : 'Swipe to pan · tap any cell on the paper to edit · tap Fit to see full page.'}
+        Pinch with 2 fingers to zoom · drag with 1 finger to pan · tap any cell to edit
       </p>
 
       {/* Scaled / Scrollable Paper Container */}
@@ -139,7 +203,10 @@ function MobileFitPaper({ children }) {
         ref={outerRef}
         className="fit-paper-outer overflow-auto rounded-xl border border-slate-300 bg-slate-200/70 p-1"
         style={{
-          height: mode === 'fit' && innerH ? `${Math.ceil(innerH * scale) + 16}px` : undefined,
+          touchAction: 'pan-x pan-y',
+          WebkitOverflowScrolling: 'touch',
+          maxHeight: isZoomed ? '72vh' : undefined,
+          height: !isZoomed && innerH ? `${Math.ceil(innerH * scale) + 16}px` : undefined,
         }}
       >
         <div
@@ -196,6 +263,32 @@ export default function MobileCostingWorkspace({
   const [matTab, setMatTab] = useState('carton'); // 'carton' | 'foam' | 'others'
   const [showRsc, setShowRsc] = useState(false);
   const [showTooling, setShowTooling] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+
+  // Hide the sticky bottom bar whenever an input is focused / keyboard is open
+  useEffect(() => {
+    const isEditable = (el) =>
+      el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT');
+    const onFocusIn = (e) => {
+      if (isEditable(e.target) && e.target.type !== 'checkbox' && e.target.type !== 'radio') {
+        setKeyboardOpen(true);
+      }
+    };
+    const onFocusOut = () => {
+      setTimeout(() => {
+        const active = document.activeElement;
+        if (!isEditable(active) || active.type === 'checkbox' || active.type === 'radio') {
+          setKeyboardOpen(false);
+        }
+      }, 120);
+    };
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
+    return () => {
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('focusout', onFocusOut);
+    };
+  }, []);
 
   const baseNpd = defaultNpdForm();
   const npd = {
@@ -1230,7 +1323,8 @@ export default function MobileCostingWorkspace({
         </div>
       )}
 
-      {/* Sticky Mobile Bottom Bar */}
+      {/* Sticky Mobile Bottom Bar (auto-hidden while keyboard/numpad is open) */}
+      {!keyboardOpen && (
       <div
         className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-300 bg-white/95 px-3 py-2.5 shadow-[0_-6px_20px_rgba(15,23,42,0.14)] backdrop-blur"
         style={{ paddingBottom: 'max(0.6rem, env(safe-area-inset-bottom))' }}
@@ -1263,6 +1357,7 @@ export default function MobileCostingWorkspace({
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }
