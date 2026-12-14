@@ -1,5 +1,6 @@
 import { computeCosting, lineTotal, round2, toNum } from './calc.js';
 import { isBlankRow } from './factories.js';
+import { saveOrShareFile } from './saveFile.js';
 
 const esc = (v) => {
   const s = v === null || v === undefined ? '' : String(v);
@@ -216,16 +217,8 @@ export function buildCsv(costing, { hideProfit = false, showItems = true, curren
   return rows.join('\r\n');
 }
 
-export function downloadCsv(costing, options = {}) {
+export async function downloadCsv(costing, options = {}) {
   const text = '\uFEFF' + buildCsv(costing, options); // BOM → Excel reads UTF-8 (₱, ²) correctly
-  const blob = new Blob([text], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
   const safe = (costing.title || 'costing').replace(/[^\w\-]+/g, '_').slice(0, 60);
-  a.href = url;
-  a.download = `${safe}_${costing.date || 'costing'}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  await saveOrShareFile(text, `${safe}_${costing.date || 'costing'}.csv`, 'text/csv;charset=utf-8;');
 }

@@ -1,6 +1,7 @@
 import { computeCosting, lineTotal, toNum } from './calc.js';
 import { isBlankRow } from './factories.js';
 import { symbolFor } from './format.js';
+import { saveOrShareFile } from './saveFile.js';
 import logoUrl from '../assets/logo.png';
 
 const fmtLongDate = (val) => {
@@ -713,16 +714,10 @@ export async function downloadExcel(costing, { settings, hideProfit = false, for
   }
 
   const buffer = await wb.xlsx.writeBuffer();
-  const blob = new Blob([buffer], {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
   const safe = (costing.title || 'costing').replace(/[^\w\-]+/g, '_').slice(0, 60);
-  a.href = url;
-  a.download = `${safe}_${costing.date || 'costing'}.xlsx`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  await saveOrShareFile(
+    new Uint8Array(buffer),
+    `${safe}_${costing.date || 'costing'}.xlsx`,
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  );
 }

@@ -20,7 +20,10 @@ const Tab = ({ active, onClick, icon: Icon, label, badge, testId }) => (
 
 export default function Header({ view, onView, savedCount, onOpenLibrary, onOpenClients, onOpenFormulas, onOpenSettings }) {
   return (
-    <header className="no-print sticky top-0 z-30 border-b border-slate-800 bg-slate-900 text-white">
+    <header
+      className="no-print sticky top-0 z-30 border-b border-slate-800 bg-slate-900 text-white"
+      style={{ paddingTop: 'env(safe-area-inset-top)' }}
+    >
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-1.5 px-2.5 py-2 sm:gap-2 sm:px-6">
         <div className="flex shrink-0 items-center gap-2">
           <div className="grid h-8 w-8 place-items-center rounded-lg bg-amber-500 text-slate-900"><FilePenLine size={18} /></div>

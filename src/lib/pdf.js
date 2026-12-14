@@ -1,5 +1,6 @@
 import { toPng } from 'html-to-image';
 import { jsPDF } from 'jspdf';
+import { saveOrShareFile } from './saveFile.js';
 
 const safeFile = (s) =>
   String(s || 'costing')
@@ -63,7 +64,9 @@ export async function downloadPdf(containerEl, costing, suffix = '') {
     const base = safeFile(costing?.title || costing?.client || 'costing');
     const date = costing?.date ? `_${safeFile(costing.date)}` : '';
     const tag = suffix ? `_${safeFile(suffix)}` : '';
-    pdf.save(`${base}${tag}${date}.pdf`);
+    const filename = `${base}${tag}${date}.pdf`;
+    const pdfBytes = new Uint8Array(pdf.output('arraybuffer'));
+    await saveOrShareFile(pdfBytes, filename, 'application/pdf');
   } finally {
     root.classList.remove('pdf-exporting');
   }

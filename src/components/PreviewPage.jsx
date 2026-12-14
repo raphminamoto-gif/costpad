@@ -6,9 +6,12 @@ import { isBlankRow, newConsumableRow, newLaborRow } from '../lib/factories.js';
 import { downloadCsv } from '../lib/csv.js';
 import { downloadExcel } from '../lib/excel.js';
 import { downloadPdf } from '../lib/pdf.js';
+import { isNativeApp } from '../lib/saveFile.js';
+import { useMediaQuery } from '../lib/useMediaQuery.js';
 import { useApp } from '../context/AppContext.jsx';
 import NumberField from './NumberField.jsx';
 import NpdFormSheet from './NpdFormSheet.jsx';
+import MobileCostingWorkspace from './MobileCostingWorkspace.jsx';
 import BlankDateInput from './BlankDateInput.jsx';
 import { ClientAutocomplete, ComboInput } from './ClientAutocomplete.jsx';
 import { RscBoardCard, ToolingCard } from './BreakdownSpecs.jsx';
@@ -203,648 +206,648 @@ function BreakdownFormSheet({ costing, r, settings, symbol, onChange }) {
 
   return (
     <div className="paper-scroll -mx-3 px-3 sm:mx-0 sm:px-0 print:mx-0 print:px-0">
-    <article
-      style={scaleStyle}
-      className="print-sheet min-w-[780px] rounded-xl border border-slate-200 bg-white p-5 text-slate-900 shadow-sm sm:min-w-0 sm:p-7 print:min-w-0 print:rounded-none print:border-0 print:p-0 print:shadow-none"
-      data-testid="print-sheet"
-    >
-      {/* Top Banner */}
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <img src={logoUrl} alt={settings.companyName} className="h-9 w-auto object-contain" />
+      <article
+        style={scaleStyle}
+        className="print-sheet min-w-[780px] rounded-xl border border-slate-200 bg-white p-5 text-slate-900 shadow-sm sm:min-w-0 sm:p-7 print:min-w-0 print:rounded-none print:border-0 print:p-0 print:shadow-none"
+        data-testid="print-sheet"
+      >
+        {/* Top Banner */}
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <img src={logoUrl} alt={settings.companyName} className="h-9 w-auto object-contain" />
 
-        <div className="min-w-[14rem] flex-1 text-center">
-          <InlineInput
-            ariaLabel="Form title"
-            value={costing.formTitle ?? 'COSTING BREAKDOWN FORM'}
-            onChange={(v) => patch({ formTitle: v })}
-            className="text-center text-sm font-black uppercase tracking-wide text-slate-900"
-          />
-        </div>
+          <div className="min-w-[14rem] flex-1 text-center">
+            <InlineInput
+              ariaLabel="Form title"
+              value={costing.formTitle ?? 'COSTING BREAKDOWN FORM'}
+              onChange={(v) => patch({ formTitle: v })}
+              className="text-center text-sm font-black uppercase tracking-wide text-slate-900"
+            />
+          </div>
 
-        <div className="flex items-center gap-3">
-          {[
-            { key: 'foam', label: 'Foam' },
-            { key: 'carton', label: 'Carton' },
-            { key: 'others', label: 'OTHERS' },
-          ].map((t) => (
-            <label key={t.key} className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold select-none">
-              <input
-                type="checkbox"
-                className="sr-only"
-                checked={!!types[t.key]}
-                onChange={(e) => patch({ materialTypes: { ...types, [t.key]: e.target.checked } })}
-              />
-              <span className="inline-flex h-3.5 w-3.5 items-center justify-center border border-slate-900 text-[10px] font-bold leading-none hover:bg-amber-100">
-                {types[t.key] ? '✓' : ''}
-              </span>
-              <span>{t.label}</span>
-            </label>
-          ))}
-        </div>
-      </div>
-
-      {/* Header Metadata Grid */}
-      <table className="mb-1.5 w-full table-fixed border-collapse">
-        <tbody>
-          <tr>
-            <td className={`${cell} w-[13%] font-bold`}>RFQ #</td>
-            <td className={`${cell} w-[27%]`}>
-              <InlineInput ariaLabel="RFQ number" value={costing.rfqNo ?? ''} onChange={(v) => patch({ rfqNo: v })} placeholder="—" />
-            </td>
-            <td className="w-[30%] border-0" />
-            <td className={`${cell} w-[10%] text-center font-bold`}>DATE</td>
-            <td className={`${cell} w-[20%] text-center font-medium`}>
-              <BlankDateInput
-                ariaLabel="Form date"
-                format="long"
-                className="text-center font-medium"
-                value={costing.date ?? ''}
-                onChange={(v) => patch({ date: v })}
-              />
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
-      <table className="mb-1.5 w-full table-fixed border-collapse">
-        <tbody>
-          <tr>
-            <td className={`${cell} w-[13%] font-bold`}>CUSTOMER NAME</td>
-            <td className={`${cell} w-[27%]`}>
-              <ClientAutocomplete
-                ariaLabel="Customer name"
-                className="sheet-input text-center font-semibold"
-                value={costing.client ?? ''}
-                onChange={(v) => patch({ client: v })}
-                onPick={applyClient}
-              />
-            </td>
-            <td className={`${cell} w-[12%] text-center font-bold`}>LOCATION</td>
-            <td className={`${cell} w-[23%]`}>
-              <InlineInput ariaLabel="Location" className="text-center" value={costing.location ?? ''} onChange={(v) => patch({ location: v })} />
-            </td>
-            <td className={`${cell} w-[12%] font-semibold`}>Project Name</td>
-            <td className={`${cell} w-[13%]`}>
-              <InlineInput ariaLabel="Project name" value={costing.projectName ?? ''} onChange={(v) => patch({ projectName: v })} />
-            </td>
-          </tr>
-          <tr>
-            <td className={`${cell} font-bold`}>ITEM DESCRIPTION</td>
-            <td className={`${cell}`}>
-              <ComboInput
-                ariaLabel="Item description"
-                heading="Saved Item Descriptions"
-                addLabel="Add item description"
-                options={descriptionOptions}
-                onAdd={onAddDescription}
-                className="sheet-input text-center font-semibold"
-                value={costing.title ?? ''}
-                onChange={(v) => patch({ title: v })}
-              />
-            </td>
-            <td className={`${cell} text-center font-bold`}>PART NUMBER</td>
-            <td className={`${cell}`}>
-              <InlineInput ariaLabel="Part number" className="text-center" value={costing.partNumber ?? ''} onChange={(v) => patch({ partNumber: v })} />
-            </td>
-            <td className={`${cell} font-bold`}>MOQ</td>
-            <td className={`${cell}`}>
-              <span className="hidden text-right tabular-nums print:block">
-                {toNum(costing.batchSize) > 0 ? fmtQty(toNum(costing.batchSize)) : ''}
-              </span>
-              <NumberField
-                aria-label="MOQ"
-                className="sheet-input text-right tabular-nums print:hidden"
-                value={costing.batchSize ?? ''}
-                onChange={(v) => patch({ batchSize: v })}
-              />
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
-      {/* 3-Column Material Specs */}
-      {opts.showMaterialSpecs !== false && (
-      <table className="mb-1.5 w-full table-fixed border-collapse">
-        <colgroup>
-          <col className="w-[14%]" /><col className="w-[19%]" />
-          <col className="w-[14%]" /><col className="w-[9.5%]" /><col className="w-[9.5%]" />
-          <col className="w-[14%]" /><col className="w-[20%]" />
-        </colgroup>
-        <thead>
-          <tr>
-            <th colSpan={2} className={hdr}>MATERIAL FOR FOAM</th>
-            <th colSpan={3} className={hdr}>MATERIAL FOR CARTON</th>
-            <th colSpan={2} className={hdr}>MATERIAL FOR OTHERS</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td className={cell}>1. FOAM TYPE</td>
-            <td className={cell}><InlineInput value={specs.foam?.type} onChange={(v) => patchSpec('foam', 'type', v)} /></td>
-            <td className={cell}>1. FLUTE TYPE</td>
-            <td colSpan={2} className={cell}><InlineInput value={specs.carton?.fluteType} onChange={(v) => patchSpec('carton', 'fluteType', v)} /></td>
-            <td className={cell}>1. Material Type</td>
-            <td className={cell}><InlineInput value={specs.others?.type} onChange={(v) => patchSpec('others', 'type', v)} /></td>
-          </tr>
-          <tr>
-            <td className={cell}>2. DENSITY:</td>
-            <td className={cell}><InlineInput value={specs.foam?.density} onChange={(v) => patchSpec('foam', 'density', v)} /></td>
-            <td className={cell}>2. PAPER COMB.</td>
-            <td colSpan={2} className={cell}><InlineInput value={specs.carton?.paperComb} onChange={(v) => patchSpec('carton', 'paperComb', v)} /></td>
-            <td className={cell}>2. Total Volume</td>
-            <td className={cell}><InlineInput value={specs.others?.totalVolume} onChange={(v) => patchSpec('others', 'totalVolume', v)} /></td>
-          </tr>
-          <tr>
-            <td className={cell}>3. MATL SIZE:</td>
-            <td className={cell}><InlineInput value={specs.foam?.matlSize} onChange={(v) => patchSpec('foam', 'matlSize', v)} /></td>
-            <td className={cell}>3. MATL SIZE:</td>
-            <td className={`${cell} bg-stone-200/80`}><InlineInput className="text-right tabular-nums" value={specs.carton?.matlSizeW} onChange={(v) => patchSpec('carton', 'matlSizeW', v)} /></td>
-            <td className={`${cell} bg-stone-200/80`}><InlineInput className="text-right tabular-nums" value={specs.carton?.matlSizeL} onChange={(v) => patchSpec('carton', 'matlSizeL', v)} /></td>
-            <td className={cell}>3. Material Size</td>
-            <td className={cell}><InlineInput value={specs.others?.matlSize} onChange={(v) => patchSpec('others', 'matlSize', v)} /></td>
-          </tr>
-          <tr>
-            <td className={cell}>4. BUYING PRICE:</td>
-            <td className={cell}><EditablePeso value={specs.foam?.buyingPrice} onChange={(v) => patchSpec('foam', 'buyingPrice', v)} symbol={symbol} /></td>
-            <td className={cell}>4. BUYING PRICE:</td>
-            <td colSpan={2} className={cell}><EditablePeso value={specs.carton?.buyingPrice} onChange={(v) => patchSpec('carton', 'buyingPrice', v)} symbol={symbol} /></td>
-            <td className={cell}>4. Buying Price</td>
-            <td className={cell}><EditablePeso value={specs.others?.buyingPrice} onChange={(v) => patchSpec('others', 'buyingPrice', v)} symbol={symbol} /></td>
-          </tr>
-          <tr>
-            <td className={cell}>5. SUPPLIER:</td>
-            <td className={cell}><InlineInput value={specs.foam?.supplier} onChange={(v) => patchSpec('foam', 'supplier', v)} /></td>
-            <td className={cell}>5. SUPPLIER:</td>
-            <td colSpan={2} className={cell}><InlineInput value={specs.carton?.supplier} onChange={(v) => patchSpec('carton', 'supplier', v)} /></td>
-            <td className={cell}>5. Supplier name</td>
-            <td className={cell}><InlineInput value={specs.others?.supplier} onChange={(v) => patchSpec('others', 'supplier', v)} /></td>
-          </tr>
-          <tr>
-            <td className={cell}>6. # OF OUTS</td>
-            <td className={cell}><InlineInput className="tabular-nums" value={specs.foam?.outs} onChange={(v) => patchSpec('foam', 'outs', v)} /></td>
-            <td className={cell}>6. # OF OUTS</td>
-            <td colSpan={2} className={cell}><InlineInput className="tabular-nums" value={specs.carton?.outs} onChange={(v) => patchSpec('carton', 'outs', v)} /></td>
-            <td className={cell}>6. # OF OUTS</td>
-            <td className={cell}><InlineInput className="tabular-nums" value={specs.others?.outs} onChange={(v) => patchSpec('others', 'outs', v)} /></td>
-          </tr>
-          <tr>
-            <td className={cell}>7. PROD. DIM.:</td>
-            <td className={cell}><InlineInput value={specs.foam?.prodDim} onChange={(v) => patchSpec('foam', 'prodDim', v)} /></td>
-            <td className={cell}>7. PROD. DIM.:</td>
-            <td colSpan={2} className={cell}><InlineInput value={specs.carton?.prodDim} onChange={(v) => patchSpec('carton', 'prodDim', v)} /></td>
-            <td className={cell}>7. PROD. DIM.:</td>
-            <td className={cell}><InlineInput value={specs.others?.prodDim} onChange={(v) => patchSpec('others', 'prodDim', v)} /></td>
-          </tr>
-          <tr>
-            <td className={`${cell} font-bold`}>8. MATL PRICE:</td>
-            <td className={cell}>
-              <EditablePeso value={matlValue('foam', r.foamMatlPrice)} onChange={(v) => patchSpec('foam', 'matlPrice', v)} symbol={symbol} bold placeholder="-" />
-            </td>
-            <td className={`${cell} font-bold`}>8. MATL PRICE:</td>
-            <td colSpan={2} className={cell}>
-              <EditablePeso value={matlValue('carton', r.cartonMatlPrice)} onChange={(v) => patchSpec('carton', 'matlPrice', v)} symbol={symbol} bold placeholder="-" />
-            </td>
-            <td className={`${cell} font-bold`}>8. MATL PRICE:</td>
-            <td className={cell}>
-              <EditablePeso value={matlValue('others', r.othersMatlPrice)} onChange={(v) => patchSpec('others', 'matlPrice', v)} symbol={symbol} bold placeholder="-" />
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      )}
-
-      {/* Additional Materials/Supplies table if used */}
-      {opts.showExtraMaterials !== false && extraMaterials.length > 0 && (
-        <table className="mb-1.5 w-full table-fixed border-collapse">
-          <colgroup>
-            <col className="w-[46%]" />
-            <col className="w-[10%]" />
-            <col className="w-[10%]" />
-            <col className="w-[16%]" />
-            <col className="w-[18%]" />
-          </colgroup>
-          <thead>
-            <tr>
-              <th className={`${hdr} text-left`}>ADDITIONAL MATERIALS / SUPPLIES</th>
-              <th className={hdr}>QTY</th>
-              <th className={hdr}>UNIT</th>
-              <th className={hdr}>UNIT COST</th>
-              <th className={hdr}>SUBTOTAL</th>
-            </tr>
-          </thead>
-          <tbody>
-            {extraMaterials.map((m) => (
-              <tr key={m.id}>
-                <td className={cell}>
-                  <InlineInput value={m.name} onChange={(v) => updateMaterialById(m.id, { name: v })} />
-                </td>
-                <td className={cell}>
-                  <NumberField className="sheet-input text-right tabular-nums" value={m.qty} onChange={(v) => updateMaterialById(m.id, { qty: v })} />
-                </td>
-                <td className={cell}>
-                  <InlineInput className="text-center" value={m.unit} onChange={(v) => updateMaterialById(m.id, { unit: v })} />
-                </td>
-                <td className={cell}>
-                  <EditablePeso value={m.unitCost} onChange={(v) => updateMaterialById(m.id, { unitCost: v })} symbol={symbol} />
-                </td>
-                <td className={cell}><PesoCell value={lineTotal(m.qty, m.unitCost)} symbol={symbol} bold /></td>
-              </tr>
+          <div className="flex items-center gap-3">
+            {[
+              { key: 'foam', label: 'Foam' },
+              { key: 'carton', label: 'Carton' },
+              { key: 'others', label: 'OTHERS' },
+            ].map((t) => (
+              <label key={t.key} className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold select-none">
+                <input
+                  type="checkbox"
+                  className="sr-only"
+                  checked={!!types[t.key]}
+                  onChange={(e) => patch({ materialTypes: { ...types, [t.key]: e.target.checked } })}
+                />
+                <span className="inline-flex h-3.5 w-3.5 items-center justify-center border border-slate-900 text-[10px] font-bold leading-none hover:bg-amber-100">
+                  {types[t.key] ? '✓' : ''}
+                </span>
+                <span>{t.label}</span>
+              </label>
             ))}
-            <tr>
-              <td colSpan={4} className={`${cell} text-right font-bold`}>ADDITIONAL MATERIALS TOTAL</td>
-              <td className={cell}><PesoCell value={r.lineMaterials} symbol={symbol} showDash bold /></td>
-            </tr>
-          </tbody>
-        </table>
-      )}
+          </div>
+        </div>
 
-      {/* 3-Column Process / Consumables / Others */}
-      {opts.showProcessGrid !== false && (
-      <>
-      <div className="mb-2 grid w-full grid-cols-[26%_37%_37%] border border-slate-900">
-        {/* Process / Labor */}
-        <table className="w-full table-fixed border-collapse">
-          <thead>
-            <tr>
-              <th className={`${hdr} h-8 w-[56%] border-l-0 border-t-0`}>PROCESS</th>
-              <th className={`${hdr} h-8 w-[44%] border-t-0`}>LABOR CHARGES</th>
-            </tr>
-          </thead>
-          <tbody>
-            {Array.from({ length: minRows }).map((_, idx) => {
-              const row = laborRows[idx];
-              const single = row && (String(row.qty ?? '') === '' || Number(row.qty) === 1);
-              const shown = row ? (single ? row.unitCost ?? '' : lineTotal(row.qty, row.unitCost)) : '';
-              return (
-                <tr key={row?.id ?? `l-${idx}`}>
-                  <td className={`${cell} h-5 border-l-0`}>
-                    <InlineInput value={row?.name ?? ''} onChange={(v) => updateLaborAt(idx, 'name', v)} />
-                  </td>
-                  <td className={cell}>
-                    <EditablePeso value={shown} onChange={(v) => updateLaborAt(idx, 'charge', v)} symbol={symbol} />
-                  </td>
-                </tr>
-              );
-            })}
-            <tr>
-              <td className={`${cell} border-l-0 font-bold`}>TOTAL COST</td>
-              <td className={cell}>
-                <PesoCell value={r.labor} symbol={symbol} showDash bold />
-              </td>
-            </tr>
-          </tbody>
-        </table>
-
-        {/* Printing & Joint Consumables */}
-        <table className="w-full table-fixed border-collapse">
-          <thead>
-            <tr>
-              <th className={`${hdr} h-8 w-[44%] border-l-0 border-t-0`}>PRINTING AND JOINT CONSUMABLES</th>
-              <th className={`${hdr} h-8 w-[28%] border-t-0`}>CHARGES</th>
-              <th className={`${hdr} h-8 w-[28%] border-t-0`}>TOTAL AREA</th>
-            </tr>
-          </thead>
-          <tbody>
-            {Array.from({ length: minRows }).map((_, idx) => {
-              const row = consumableRows[idx];
-              return (
-                <tr key={row?.id ?? `c-${idx}`}>
-                  <td className={`${cell} h-5 border-l-0`}>
-                    <InlineInput value={row?.name ?? ''} onChange={(v) => updateConsumableAt(idx, 'name', v)} />
-                  </td>
-                  <td className={cell}>
-                    <EditablePeso value={row?.charge ?? ''} onChange={(v) => updateConsumableAt(idx, 'charge', v)} symbol={symbol} />
-                  </td>
-                  <td className={cell}>
-                    <InlineInput className="text-right tabular-nums" value={row?.totalArea ?? ''} onChange={(v) => updateConsumableAt(idx, 'totalArea', v)} />
-                  </td>
-                </tr>
-              );
-            })}
-            <tr>
-              <td className={`${cell} border-l-0 font-bold`}>TOTAL COST</td>
-              <td className={cell}>
-                <PesoCell value={r.consumables} symbol={symbol} showDash bold />
-              </td>
-              <td className={cell} />
-            </tr>
-          </tbody>
-        </table>
-
-        {/* Others */}
-        <table className="w-full table-fixed border-collapse">
-          <thead>
-            <tr>
-              <th colSpan={2} className={`${hdr} h-8 border-l-0 border-r-0 border-t-0`}>OTHERS</th>
-            </tr>
-          </thead>
+        {/* Header Metadata Grid */}
+        <table className="mb-1.5 w-full table-fixed border-collapse">
           <tbody>
             <tr>
-              <td className={`${cell} h-5 w-[42%] border-l-0`}>Blade / Mold:</td>
-              <td className={`${cell} border-r-0`}>
-                <EditablePeso value={os.bladeMold} onChange={(v) => patchOthers({ bladeMold: v })} symbol={symbol} />
+              <td className={`${cell} w-[13%] font-bold`}>RFQ #</td>
+              <td className={`${cell} w-[27%]`}>
+                <InlineInput ariaLabel="RFQ number" value={costing.rfqNo ?? ''} onChange={(v) => patch({ rfqNo: v })} placeholder="—" />
               </td>
-            </tr>
-            <tr>
-              <td className={`${cell} h-5 border-l-0`}>
-                <div className="flex flex-col gap-0.5">
-                  <span>Overhead:</span>
-                  <select
-                    aria-label="Delivery trucking destination"
-                    className="no-print w-full rounded border border-slate-300 bg-amber-50/70 px-1 py-0 text-[9px] font-medium text-slate-800 outline-none focus:border-amber-500"
-                    value={os.overheadRoute ?? ''}
-                    onChange={(e) => {
-                      const id = e.target.value;
-                      if (!id) {
-                        patchOthers({ overheadRoute: '', overheadRate: '' });
-                      } else {
-                        const found = TRUCKING_RATES.find((t) => t.id === id);
-                        if (found) patchOthers({ overheadRoute: found.id, overheadRate: found.rate, overhead: '' });
-                      }
-                    }}
-                  >
-                    <option value="">Trucking (÷ MOQ)…</option>
-                    {TRUCKING_RATES.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name} ({symbol}{t.rate.toLocaleString()})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </td>
-              <td className={`${cell} border-r-0`}>
-                <div className="flex min-w-0 items-center justify-between gap-1 tabular-nums">
-                  <span className="shrink-0">{symbol}</span>
-                  <span className="hidden truncate print:inline">
-                    {[r.overheadSpecResolved > 0 ? fmtNumber2(r.overheadSpecResolved) : '', os.overheadFreq].filter(Boolean).join(' ')}
-                  </span>
-                  <NumberField
-                    className="sheet-input min-w-0 flex-1 text-right tabular-nums print:hidden"
-                    value={String(os.overhead ?? '').trim() !== '' ? os.overhead : toFixed2Str(r.overheadSpecResolved)}
-                    onChange={(v) => patchOthers({ overhead: v })}
-                  />
-                  <input
-                    type="text"
-                    className="sheet-input min-w-0 flex-1 text-right text-slate-600 print:hidden"
-                    placeholder="Freq"
-                    value={os.overheadFreq ?? ''}
-                    onChange={(e) => patchOthers({ overheadFreq: e.target.value })}
-                  />
-                </div>
-              </td>
-            </tr>
-            <tr>
-              <td className={`${cell} h-5 border-l-0`}>
-                <span className="inline-flex items-center gap-0.5">
-                  <span className="hidden print:inline">{os.safetyFactorPct ?? 12}</span>
-                  <NumberField
-                    aria-label="Safety factor percent"
-                    className="sheet-input w-7 text-right tabular-nums print:hidden"
-                    value={os.safetyFactorPct ?? 12}
-                    onChange={(v) => patchOthers({ safetyFactorPct: v, safetyFactorManual: '' })}
-                  />
-                  <span>% safety factor :</span>
-                </span>
-              </td>
-              <td className={`${cell} border-r-0`}>
-                <EditablePeso
-                  value={String(os.safetyFactorManual ?? '').trim() !== '' ? os.safetyFactorManual : toFixed2Str(r.safetyFactor)}
-                  onChange={(v) => patchOthers({ safetyFactorManual: v })}
-                  symbol={symbol}
+              <td className="w-[30%] border-0" />
+              <td className={`${cell} w-[10%] text-center font-bold`}>DATE</td>
+              <td className={`${cell} w-[20%] text-center font-medium`}>
+                <BlankDateInput
+                  ariaLabel="Form date"
+                  format="long"
+                  className="text-center font-medium"
+                  value={costing.date ?? ''}
+                  onChange={(v) => patch({ date: v })}
                 />
               </td>
             </tr>
-            <tr>
-              <td className={`${cell} h-5 border-l-0`}>
-                <span className="inline-flex items-center gap-1">
-                  <span>Others:</span>
-                  <span className="no-print inline-flex items-center text-[9.5px] text-slate-500">
-                    (
-                    <NumberField
-                      aria-label="Others percent"
-                      className="sheet-input w-6 text-right tabular-nums text-slate-700"
-                      value={os.othersPct ?? 12}
-                      onChange={(v) => patchOthers({ othersPct: v, othersCost: '' })}
-                    />
-                    %)
-                  </span>
-                </span>
-              </td>
-              <td className={`${cell} border-r-0`}>
-                <EditablePeso
-                  value={os.othersCost !== '' && os.othersCost !== undefined ? os.othersCost : toFixed2Str(r.othersCostResolved)}
-                  onChange={(v) => patchOthers({ othersCost: v })}
-                  symbol={symbol}
-                />
-              </td>
-            </tr>
-            {Array.from({ length: Math.max(0, minRows - 4) }).map((_, idx) => {
-              const ohRow = extraOverhead[idx];
-              return (
-                <tr key={ohRow?.id ?? `oh-pad-${idx}`}>
-                  <td className={`${cell} h-5 border-l-0`}>
-                    {ohRow ? (
-                      <InlineInput value={ohRow.name} onChange={(v) => updateOverheadById(ohRow.id, { name: v })} />
-                    ) : null}
-                  </td>
-                  <td className={`${cell} border-r-0`}>
-                    {ohRow ? (
-                      <EditablePeso value={ohRow.cost} onChange={(v) => updateOverheadById(ohRow.id, { cost: v })} symbol={symbol} />
-                    ) : null}
-                  </td>
-                </tr>
-              );
-            })}
-            <tr>
-              <td className={`${cell} border-b-0 border-l-0 font-bold`}>TOTAL COST</td>
-              <td className={`${cell} border-b-0 border-r-0`}>
-                <PesoCell value={r.overhead} symbol={symbol} showDash bold />
-              </td>
-            </tr>
           </tbody>
         </table>
-      </div>
 
-      {/* Quick "+ Add Process / Consumable Row" buttons (screen-only) */}
-      <div className="no-print mb-2 flex gap-2">
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm !py-1 text-[11px]"
-          onClick={() => patch({ labor: [...laborRows, { ...newLaborRow(), qty: 1, unit: 'pcs' }] })}
-        >
-          <Plus size={12} /> Add process row
-        </button>
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm !py-1 text-[11px]"
-          onClick={() => patch({ consumables: [...consumableRows, newConsumableRow()] })}
-        >
-          <Plus size={12} /> Add consumable row
-        </button>
-      </div>
-      </>
-      )}
-
-      {/* Bottom Summary Box */}
-      <table className="mb-6 w-full table-fixed border-collapse border-2 border-slate-900" data-testid="print-summary">
-        <tbody>
-          <tr>
-            <td className={`${cell} w-[13%] font-bold`}>TOTAL BASED COST</td>
-            <td className={`${cell} w-[11%] font-bold`}>
-              <PesoCell value={r.totalCost} symbol={symbol} showDash bold />
-            </td>
-            <td className={`${cell} w-[13%] font-bold`}>TARGET PRICE</td>
-            <td className={`${cell} w-[13%]`}>
-              <EditablePeso value={costing.targetPrice} onChange={(v) => patch({ targetPrice: v })} symbol={symbol} />
-            </td>
-            <td className={`${cell} w-[13%] font-bold`}>MARGIN IF HIT TP</td>
-            <td className={`${cell} w-[10%] text-center font-bold tabular-nums`}>
-              {r.remainingMarginIfHitTP !== null ? fmtPercent(r.remainingMarginIfHitTP) : '—'}
-            </td>
-            <td className={`${cell} w-[13%] font-bold`}>COSTING CATEGORY</td>
-            <td className={`${cell} w-[14%]`}>
-              <InlineInput
-                ariaLabel="Costing category"
-                className="font-bold uppercase"
-                value={costing.costingCategory ?? ''}
-                onChange={(v) => patch({ costingCategory: v })}
-              />
-            </td>
-          </tr>
-          <tr>
-            <td className={`${cell} h-9 font-bold`}>MARGIN</td>
-            <td className={`${cell} text-center font-bold tabular-nums`}>
-              <div className="flex items-center justify-center">
-                <span className="hidden print:inline">
-                  {costing.pricing?.mode === 'margin' ? costing.pricing.value : Number(r.effectiveMargin.toFixed(2))}
+        <table className="mb-1.5 w-full table-fixed border-collapse">
+          <tbody>
+            <tr>
+              <td className={`${cell} w-[13%] font-bold`}>CUSTOMER NAME</td>
+              <td className={`${cell} w-[27%]`}>
+                <ClientAutocomplete
+                  ariaLabel="Customer name"
+                  className="sheet-input text-center font-semibold"
+                  value={costing.client ?? ''}
+                  onChange={(v) => patch({ client: v })}
+                  onPick={applyClient}
+                />
+              </td>
+              <td className={`${cell} w-[12%] text-center font-bold`}>LOCATION</td>
+              <td className={`${cell} w-[23%]`}>
+                <InlineInput ariaLabel="Location" className="text-center" value={costing.location ?? ''} onChange={(v) => patch({ location: v })} />
+              </td>
+              <td className={`${cell} w-[12%] font-semibold`}>Project Name</td>
+              <td className={`${cell} w-[13%]`}>
+                <InlineInput ariaLabel="Project name" value={costing.projectName ?? ''} onChange={(v) => patch({ projectName: v })} />
+              </td>
+            </tr>
+            <tr>
+              <td className={`${cell} font-bold`}>ITEM DESCRIPTION</td>
+              <td className={`${cell}`}>
+                <ComboInput
+                  ariaLabel="Item description"
+                  heading="Saved Item Descriptions"
+                  addLabel="Add item description"
+                  options={descriptionOptions}
+                  onAdd={onAddDescription}
+                  className="sheet-input text-center font-semibold"
+                  value={costing.title ?? ''}
+                  onChange={(v) => patch({ title: v })}
+                />
+              </td>
+              <td className={`${cell} text-center font-bold`}>PART NUMBER</td>
+              <td className={`${cell}`}>
+                <InlineInput ariaLabel="Part number" className="text-center" value={costing.partNumber ?? ''} onChange={(v) => patch({ partNumber: v })} />
+              </td>
+              <td className={`${cell} font-bold`}>MOQ</td>
+              <td className={`${cell}`}>
+                <span className="hidden text-right tabular-nums print:block">
+                  {toNum(costing.batchSize) > 0 ? fmtQty(toNum(costing.batchSize)) : ''}
                 </span>
                 <NumberField
-                  aria-label="Margin percent"
-                  className="sheet-input w-12 text-right font-bold tabular-nums print:hidden"
-                  value={costing.pricing?.mode === 'margin' ? costing.pricing.value : Number(r.effectiveMargin.toFixed(2))}
-                  onChange={(v) => patch({ pricing: { ...costing.pricing, mode: 'margin', value: v } })}
+                  aria-label="MOQ"
+                  className="sheet-input text-right tabular-nums print:hidden"
+                  value={costing.batchSize ?? ''}
+                  onChange={(v) => patch({ batchSize: v })}
                 />
-                <span>%</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        {/* 3-Column Material Specs */}
+        {opts.showMaterialSpecs !== false && (
+          <table className="mb-1.5 w-full table-fixed border-collapse">
+            <colgroup>
+              <col className="w-[14%]" /><col className="w-[19%]" />
+              <col className="w-[14%]" /><col className="w-[9.5%]" /><col className="w-[9.5%]" />
+              <col className="w-[14%]" /><col className="w-[20%]" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th colSpan={2} className={hdr}>MATERIAL FOR FOAM</th>
+                <th colSpan={3} className={hdr}>MATERIAL FOR CARTON</th>
+                <th colSpan={2} className={hdr}>MATERIAL FOR OTHERS</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td className={cell}>1. FOAM TYPE</td>
+                <td className={cell}><InlineInput value={specs.foam?.type} onChange={(v) => patchSpec('foam', 'type', v)} /></td>
+                <td className={cell}>1. FLUTE TYPE</td>
+                <td colSpan={2} className={cell}><InlineInput value={specs.carton?.fluteType} onChange={(v) => patchSpec('carton', 'fluteType', v)} /></td>
+                <td className={cell}>1. Material Type</td>
+                <td className={cell}><InlineInput value={specs.others?.type} onChange={(v) => patchSpec('others', 'type', v)} /></td>
+              </tr>
+              <tr>
+                <td className={cell}>2. DENSITY:</td>
+                <td className={cell}><InlineInput value={specs.foam?.density} onChange={(v) => patchSpec('foam', 'density', v)} /></td>
+                <td className={cell}>2. PAPER COMB.</td>
+                <td colSpan={2} className={cell}><InlineInput value={specs.carton?.paperComb} onChange={(v) => patchSpec('carton', 'paperComb', v)} /></td>
+                <td className={cell}>2. Total Volume</td>
+                <td className={cell}><InlineInput value={specs.others?.totalVolume} onChange={(v) => patchSpec('others', 'totalVolume', v)} /></td>
+              </tr>
+              <tr>
+                <td className={cell}>3. MATL SIZE:</td>
+                <td className={cell}><InlineInput value={specs.foam?.matlSize} onChange={(v) => patchSpec('foam', 'matlSize', v)} /></td>
+                <td className={cell}>3. MATL SIZE:</td>
+                <td className={`${cell} bg-stone-200/80`}><InlineInput className="text-right tabular-nums" value={specs.carton?.matlSizeW} onChange={(v) => patchSpec('carton', 'matlSizeW', v)} /></td>
+                <td className={`${cell} bg-stone-200/80`}><InlineInput className="text-right tabular-nums" value={specs.carton?.matlSizeL} onChange={(v) => patchSpec('carton', 'matlSizeL', v)} /></td>
+                <td className={cell}>3. Material Size</td>
+                <td className={cell}><InlineInput value={specs.others?.matlSize} onChange={(v) => patchSpec('others', 'matlSize', v)} /></td>
+              </tr>
+              <tr>
+                <td className={cell}>4. BUYING PRICE:</td>
+                <td className={cell}><EditablePeso value={specs.foam?.buyingPrice} onChange={(v) => patchSpec('foam', 'buyingPrice', v)} symbol={symbol} /></td>
+                <td className={cell}>4. BUYING PRICE:</td>
+                <td colSpan={2} className={cell}><EditablePeso value={specs.carton?.buyingPrice} onChange={(v) => patchSpec('carton', 'buyingPrice', v)} symbol={symbol} /></td>
+                <td className={cell}>4. Buying Price</td>
+                <td className={cell}><EditablePeso value={specs.others?.buyingPrice} onChange={(v) => patchSpec('others', 'buyingPrice', v)} symbol={symbol} /></td>
+              </tr>
+              <tr>
+                <td className={cell}>5. SUPPLIER:</td>
+                <td className={cell}><InlineInput value={specs.foam?.supplier} onChange={(v) => patchSpec('foam', 'supplier', v)} /></td>
+                <td className={cell}>5. SUPPLIER:</td>
+                <td colSpan={2} className={cell}><InlineInput value={specs.carton?.supplier} onChange={(v) => patchSpec('carton', 'supplier', v)} /></td>
+                <td className={cell}>5. Supplier name</td>
+                <td className={cell}><InlineInput value={specs.others?.supplier} onChange={(v) => patchSpec('others', 'supplier', v)} /></td>
+              </tr>
+              <tr>
+                <td className={cell}>6. # OF OUTS</td>
+                <td className={cell}><InlineInput className="tabular-nums" value={specs.foam?.outs} onChange={(v) => patchSpec('foam', 'outs', v)} /></td>
+                <td className={cell}>6. # OF OUTS</td>
+                <td colSpan={2} className={cell}><InlineInput className="tabular-nums" value={specs.carton?.outs} onChange={(v) => patchSpec('carton', 'outs', v)} /></td>
+                <td className={cell}>6. # OF OUTS</td>
+                <td className={cell}><InlineInput className="tabular-nums" value={specs.others?.outs} onChange={(v) => patchSpec('others', 'outs', v)} /></td>
+              </tr>
+              <tr>
+                <td className={cell}>7. PROD. DIM.:</td>
+                <td className={cell}><InlineInput value={specs.foam?.prodDim} onChange={(v) => patchSpec('foam', 'prodDim', v)} /></td>
+                <td className={cell}>7. PROD. DIM.:</td>
+                <td colSpan={2} className={cell}><InlineInput value={specs.carton?.prodDim} onChange={(v) => patchSpec('carton', 'prodDim', v)} /></td>
+                <td className={cell}>7. PROD. DIM.:</td>
+                <td className={cell}><InlineInput value={specs.others?.prodDim} onChange={(v) => patchSpec('others', 'prodDim', v)} /></td>
+              </tr>
+              <tr>
+                <td className={`${cell} font-bold`}>8. MATL PRICE:</td>
+                <td className={cell}>
+                  <EditablePeso value={matlValue('foam', r.foamMatlPrice)} onChange={(v) => patchSpec('foam', 'matlPrice', v)} symbol={symbol} bold placeholder="-" />
+                </td>
+                <td className={`${cell} font-bold`}>8. MATL PRICE:</td>
+                <td colSpan={2} className={cell}>
+                  <EditablePeso value={matlValue('carton', r.cartonMatlPrice)} onChange={(v) => patchSpec('carton', 'matlPrice', v)} symbol={symbol} bold placeholder="-" />
+                </td>
+                <td className={`${cell} font-bold`}>8. MATL PRICE:</td>
+                <td className={cell}>
+                  <EditablePeso value={matlValue('others', r.othersMatlPrice)} onChange={(v) => patchSpec('others', 'matlPrice', v)} symbol={symbol} bold placeholder="-" />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        )}
+
+        {/* Additional Materials/Supplies table if used */}
+        {opts.showExtraMaterials !== false && extraMaterials.length > 0 && (
+          <table className="mb-1.5 w-full table-fixed border-collapse">
+            <colgroup>
+              <col className="w-[46%]" />
+              <col className="w-[10%]" />
+              <col className="w-[10%]" />
+              <col className="w-[16%]" />
+              <col className="w-[18%]" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th className={`${hdr} text-left`}>ADDITIONAL MATERIALS / SUPPLIES</th>
+                <th className={hdr}>QTY</th>
+                <th className={hdr}>UNIT</th>
+                <th className={hdr}>UNIT COST</th>
+                <th className={hdr}>SUBTOTAL</th>
+              </tr>
+            </thead>
+            <tbody>
+              {extraMaterials.map((m) => (
+                <tr key={m.id}>
+                  <td className={cell}>
+                    <InlineInput value={m.name} onChange={(v) => updateMaterialById(m.id, { name: v })} />
+                  </td>
+                  <td className={cell}>
+                    <NumberField className="sheet-input text-right tabular-nums" value={m.qty} onChange={(v) => updateMaterialById(m.id, { qty: v })} />
+                  </td>
+                  <td className={cell}>
+                    <InlineInput className="text-center" value={m.unit} onChange={(v) => updateMaterialById(m.id, { unit: v })} />
+                  </td>
+                  <td className={cell}>
+                    <EditablePeso value={m.unitCost} onChange={(v) => updateMaterialById(m.id, { unitCost: v })} symbol={symbol} />
+                  </td>
+                  <td className={cell}><PesoCell value={lineTotal(m.qty, m.unitCost)} symbol={symbol} bold /></td>
+                </tr>
+              ))}
+              <tr>
+                <td colSpan={4} className={`${cell} text-right font-bold`}>ADDITIONAL MATERIALS TOTAL</td>
+                <td className={cell}><PesoCell value={r.lineMaterials} symbol={symbol} showDash bold /></td>
+              </tr>
+            </tbody>
+          </table>
+        )}
+
+        {/* 3-Column Process / Consumables / Others */}
+        {opts.showProcessGrid !== false && (
+          <>
+            <div className="mb-2 grid w-full grid-cols-[26%_37%_37%] border border-slate-900">
+              {/* Process / Labor */}
+              <table className="w-full table-fixed border-collapse">
+                <thead>
+                  <tr>
+                    <th className={`${hdr} h-8 w-[56%] border-l-0 border-t-0`}>PROCESS</th>
+                    <th className={`${hdr} h-8 w-[44%] border-t-0`}>LABOR CHARGES</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Array.from({ length: minRows }).map((_, idx) => {
+                    const row = laborRows[idx];
+                    const single = row && (String(row.qty ?? '') === '' || Number(row.qty) === 1);
+                    const shown = row ? (single ? row.unitCost ?? '' : lineTotal(row.qty, row.unitCost)) : '';
+                    return (
+                      <tr key={row?.id ?? `l-${idx}`}>
+                        <td className={`${cell} h-5 border-l-0`}>
+                          <InlineInput value={row?.name ?? ''} onChange={(v) => updateLaborAt(idx, 'name', v)} />
+                        </td>
+                        <td className={cell}>
+                          <EditablePeso value={shown} onChange={(v) => updateLaborAt(idx, 'charge', v)} symbol={symbol} />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  <tr>
+                    <td className={`${cell} border-l-0 font-bold`}>TOTAL COST</td>
+                    <td className={cell}>
+                      <PesoCell value={r.labor} symbol={symbol} showDash bold />
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              {/* Printing & Joint Consumables */}
+              <table className="w-full table-fixed border-collapse">
+                <thead>
+                  <tr>
+                    <th className={`${hdr} h-8 w-[44%] border-l-0 border-t-0`}>PRINTING AND JOINT CONSUMABLES</th>
+                    <th className={`${hdr} h-8 w-[28%] border-t-0`}>CHARGES</th>
+                    <th className={`${hdr} h-8 w-[28%] border-t-0`}>TOTAL AREA</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Array.from({ length: minRows }).map((_, idx) => {
+                    const row = consumableRows[idx];
+                    return (
+                      <tr key={row?.id ?? `c-${idx}`}>
+                        <td className={`${cell} h-5 border-l-0`}>
+                          <InlineInput value={row?.name ?? ''} onChange={(v) => updateConsumableAt(idx, 'name', v)} />
+                        </td>
+                        <td className={cell}>
+                          <EditablePeso value={row?.charge ?? ''} onChange={(v) => updateConsumableAt(idx, 'charge', v)} symbol={symbol} />
+                        </td>
+                        <td className={cell}>
+                          <InlineInput className="text-right tabular-nums" value={row?.totalArea ?? ''} onChange={(v) => updateConsumableAt(idx, 'totalArea', v)} />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  <tr>
+                    <td className={`${cell} border-l-0 font-bold`}>TOTAL COST</td>
+                    <td className={cell}>
+                      <PesoCell value={r.consumables} symbol={symbol} showDash bold />
+                    </td>
+                    <td className={cell} />
+                  </tr>
+                </tbody>
+              </table>
+
+              {/* Others */}
+              <table className="w-full table-fixed border-collapse">
+                <thead>
+                  <tr>
+                    <th colSpan={2} className={`${hdr} h-8 border-l-0 border-r-0 border-t-0`}>OTHERS</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td className={`${cell} h-5 w-[42%] border-l-0`}>Blade / Mold:</td>
+                    <td className={`${cell} border-r-0`}>
+                      <EditablePeso value={os.bladeMold} onChange={(v) => patchOthers({ bladeMold: v })} symbol={symbol} />
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className={`${cell} h-5 border-l-0`}>
+                      <div className="flex flex-col gap-0.5">
+                        <span>Overhead:</span>
+                        <select
+                          aria-label="Delivery trucking destination"
+                          className="no-print w-full rounded border border-slate-300 bg-amber-50/70 px-1 py-0 text-[9px] font-medium text-slate-800 outline-none focus:border-amber-500"
+                          value={os.overheadRoute ?? ''}
+                          onChange={(e) => {
+                            const id = e.target.value;
+                            if (!id) {
+                              patchOthers({ overheadRoute: '', overheadRate: '' });
+                            } else {
+                              const found = TRUCKING_RATES.find((t) => t.id === id);
+                              if (found) patchOthers({ overheadRoute: found.id, overheadRate: found.rate, overhead: '' });
+                            }
+                          }}
+                        >
+                          <option value="">Trucking (÷ MOQ)…</option>
+                          {TRUCKING_RATES.map((t) => (
+                            <option key={t.id} value={t.id}>
+                              {t.name} ({symbol}{t.rate.toLocaleString()})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </td>
+                    <td className={`${cell} border-r-0`}>
+                      <div className="flex min-w-0 items-center justify-between gap-1 tabular-nums">
+                        <span className="shrink-0">{symbol}</span>
+                        <span className="hidden truncate print:inline">
+                          {[r.overheadSpecResolved > 0 ? fmtNumber2(r.overheadSpecResolved) : '', os.overheadFreq].filter(Boolean).join(' ')}
+                        </span>
+                        <NumberField
+                          className="sheet-input min-w-0 flex-1 text-right tabular-nums print:hidden"
+                          value={String(os.overhead ?? '').trim() !== '' ? os.overhead : toFixed2Str(r.overheadSpecResolved)}
+                          onChange={(v) => patchOthers({ overhead: v })}
+                        />
+                        <input
+                          type="text"
+                          className="sheet-input min-w-0 flex-1 text-right text-slate-600 print:hidden"
+                          placeholder="Freq"
+                          value={os.overheadFreq ?? ''}
+                          onChange={(e) => patchOthers({ overheadFreq: e.target.value })}
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className={`${cell} h-5 border-l-0`}>
+                      <span className="inline-flex items-center gap-0.5">
+                        <span className="hidden print:inline">{os.safetyFactorPct ?? 12}</span>
+                        <NumberField
+                          aria-label="Safety factor percent"
+                          className="sheet-input w-7 text-right tabular-nums print:hidden"
+                          value={os.safetyFactorPct ?? 12}
+                          onChange={(v) => patchOthers({ safetyFactorPct: v, safetyFactorManual: '' })}
+                        />
+                        <span>% safety factor :</span>
+                      </span>
+                    </td>
+                    <td className={`${cell} border-r-0`}>
+                      <EditablePeso
+                        value={String(os.safetyFactorManual ?? '').trim() !== '' ? os.safetyFactorManual : toFixed2Str(r.safetyFactor)}
+                        onChange={(v) => patchOthers({ safetyFactorManual: v })}
+                        symbol={symbol}
+                      />
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className={`${cell} h-5 border-l-0`}>
+                      <span className="inline-flex items-center gap-1">
+                        <span>Others:</span>
+                        <span className="no-print inline-flex items-center text-[9.5px] text-slate-500">
+                          (
+                          <NumberField
+                            aria-label="Others percent"
+                            className="sheet-input w-6 text-right tabular-nums text-slate-700"
+                            value={os.othersPct ?? 12}
+                            onChange={(v) => patchOthers({ othersPct: v, othersCost: '' })}
+                          />
+                          %)
+                        </span>
+                      </span>
+                    </td>
+                    <td className={`${cell} border-r-0`}>
+                      <EditablePeso
+                        value={os.othersCost !== '' && os.othersCost !== undefined ? os.othersCost : toFixed2Str(r.othersCostResolved)}
+                        onChange={(v) => patchOthers({ othersCost: v })}
+                        symbol={symbol}
+                      />
+                    </td>
+                  </tr>
+                  {Array.from({ length: Math.max(0, minRows - 4) }).map((_, idx) => {
+                    const ohRow = extraOverhead[idx];
+                    return (
+                      <tr key={ohRow?.id ?? `oh-pad-${idx}`}>
+                        <td className={`${cell} h-5 border-l-0`}>
+                          {ohRow ? (
+                            <InlineInput value={ohRow.name} onChange={(v) => updateOverheadById(ohRow.id, { name: v })} />
+                          ) : null}
+                        </td>
+                        <td className={`${cell} border-r-0`}>
+                          {ohRow ? (
+                            <EditablePeso value={ohRow.cost} onChange={(v) => updateOverheadById(ohRow.id, { cost: v })} symbol={symbol} />
+                          ) : null}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  <tr>
+                    <td className={`${cell} border-b-0 border-l-0 font-bold`}>TOTAL COST</td>
+                    <td className={`${cell} border-b-0 border-r-0`}>
+                      <PesoCell value={r.overhead} symbol={symbol} showDash bold />
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            {/* Quick "+ Add Process / Consumable Row" buttons (screen-only) */}
+            <div className="no-print mb-2 flex gap-2">
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm !py-1 text-[11px]"
+                onClick={() => patch({ labor: [...laborRows, { ...newLaborRow(), qty: 1, unit: 'pcs' }] })}
+              >
+                <Plus size={12} /> Add process row
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm !py-1 text-[11px]"
+                onClick={() => patch({ consumables: [...consumableRows, newConsumableRow()] })}
+              >
+                <Plus size={12} /> Add consumable row
+              </button>
+            </div>
+          </>
+        )}
+
+        {/* Bottom Summary Box */}
+        <table className="mb-6 w-full table-fixed border-collapse border-2 border-slate-900" data-testid="print-summary">
+          <tbody>
+            <tr>
+              <td className={`${cell} w-[13%] font-bold`}>TOTAL BASED COST</td>
+              <td className={`${cell} w-[11%] font-bold`}>
+                <PesoCell value={r.totalCost} symbol={symbol} showDash bold />
+              </td>
+              <td className={`${cell} w-[13%] font-bold`}>TARGET PRICE</td>
+              <td className={`${cell} w-[13%]`}>
+                <EditablePeso value={costing.targetPrice} onChange={(v) => patch({ targetPrice: v })} symbol={symbol} />
+              </td>
+              <td className={`${cell} w-[13%] font-bold`}>MARGIN IF HIT TP</td>
+              <td className={`${cell} w-[10%] text-center font-bold tabular-nums`}>
+                {r.remainingMarginIfHitTP !== null ? fmtPercent(r.remainingMarginIfHitTP) : '—'}
+              </td>
+              <td className={`${cell} w-[13%] font-bold`}>COSTING CATEGORY</td>
+              <td className={`${cell} w-[14%]`}>
+                <InlineInput
+                  ariaLabel="Costing category"
+                  className="font-bold uppercase"
+                  value={costing.costingCategory ?? ''}
+                  onChange={(v) => patch({ costingCategory: v })}
+                />
+              </td>
+            </tr>
+            <tr>
+              <td className={`${cell} h-9 font-bold`}>MARGIN</td>
+              <td className={`${cell} text-center font-bold tabular-nums`}>
+                <div className="flex items-center justify-center">
+                  <span className="hidden print:inline">
+                    {costing.pricing?.mode === 'margin' ? costing.pricing.value : Number(r.effectiveMargin.toFixed(2))}
+                  </span>
+                  <NumberField
+                    aria-label="Margin percent"
+                    className="sheet-input w-12 text-right font-bold tabular-nums print:hidden"
+                    value={costing.pricing?.mode === 'margin' ? costing.pricing.value : Number(r.effectiveMargin.toFixed(2))}
+                    onChange={(v) => patch({ pricing: { ...costing.pricing, mode: 'margin', value: v } })}
+                  />
+                  <span>%</span>
+                </div>
+              </td>
+              <td className={`${cell} font-bold`}>REMARKS</td>
+              <td colSpan={3} className={`${cell} bg-emerald-100/80`}>
+                <InlineInput
+                  ariaLabel="Remarks"
+                  className="text-center font-bold italic"
+                  placeholder="TOOLING COST / Remarks"
+                  value={remarksValue}
+                  onChange={handleRemarksChange}
+                />
+              </td>
+              <td className={`${cell} font-bold`}>
+                <div>QUOTED PRICE</div>
+                <EditablePeso
+                  value={String(costing.quotedPrice ?? '').trim() !== '' ? costing.quotedPrice : r.netPrice || ''}
+                  onChange={(v) => patch({ quotedPrice: v })}
+                  symbol={symbol}
+                  bold
+                />
+              </td>
+              <td className={`${cell} font-bold`}>
+                <div>QUOTATION NO:</div>
+                <InlineInput
+                  ariaLabel="Quotation number"
+                  className="font-normal"
+                  value={costing.quotationNo ?? ''}
+                  onChange={(v) => patch({ quotationNo: v })}
+                />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        {/* Signatories */}
+        {opts.showSignatories !== false && (
+          <div className="grid grid-cols-3 gap-6 px-2 pt-4 text-[10.5px]">
+            <div className="flex items-center gap-1 border-t border-slate-900 pt-1">
+              <span className="shrink-0 font-semibold">Prepared by:</span>
+              <InlineInput ariaLabel="Prepared by" value={costing.preparedBy ?? ''} onChange={(v) => patch({ preparedBy: v })} />
+            </div>
+            <div className="flex items-center gap-1 border-t border-slate-900 pt-1">
+              <span className="shrink-0 font-semibold">Reviewed By:</span>
+              <InlineInput ariaLabel="Reviewed by" value={costing.reviewedBy ?? ''} onChange={(v) => patch({ reviewedBy: v })} />
+            </div>
+            <div className="flex items-center gap-1 border-t border-slate-900 pt-1">
+              <span className="shrink-0 font-semibold">Approved by:</span>
+              <InlineInput ariaLabel="Approved by" value={costing.approvedBy ?? ''} onChange={(v) => patch({ approvedBy: v })} />
+            </div>
+          </div>
+        )}
+
+        {/* Document Control Footer (directly editable!) */}
+        {opts.showDocControl !== false && (
+          <div className="mt-3 max-w-xs space-y-0.5 text-[9.5px] leading-snug text-slate-700">
+            <div>
+              <InlineInput
+                ariaLabel="Form code"
+                className="w-32 font-bold"
+                value={costing.formCode ?? settings.formCode ?? 'EFO01-01A'}
+                onChange={(v) => patch({ formCode: v })}
+              />
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="shrink-0">Date Revised:</span>
+              <BlankDateInput
+                ariaLabel="Date revised"
+                format="long"
+                className="w-28 underline"
+                value={costing.dateRevised ?? settings.dateRevised ?? '2013-09-10'}
+                onChange={(v) => patch({ dateRevised: v })}
+              />
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="shrink-0">Date Effective:</span>
+              <BlankDateInput
+                ariaLabel="Date effective"
+                format="long"
+                className="w-28 underline"
+                value={costing.dateEffective ?? settings.dateEffective ?? '2013-09-10'}
+                onChange={(v) => patch({ dateEffective: v })}
+              />
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="shrink-0">Retention Period:</span>
+              <InlineInput
+                ariaLabel="Retention period"
+                className="underline"
+                value={costing.retentionPeriod ?? settings.retentionPeriod ?? '3 years'}
+                onChange={(v) => patch({ retentionPeriod: v })}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Suggested Margin Boxes */}
+        {opts.showSuggestedMargin !== false && (
+          <div className="mt-6">
+            <div className="mb-2 text-center text-[10.5px] font-semibold text-slate-700">Suggested Margin</div>
+            <div className="grid grid-cols-2 gap-8 px-6">
+              <div className="border-2 border-amber-400 px-3 py-1.5 text-xs font-medium text-slate-800">
+                <InlineInput
+                  ariaLabel="Suggested margin note"
+                  placeholder="e.g. 27% NPD from existing customer"
+                  value={costing.suggestedMarginNote ?? ''}
+                  onChange={(v) => patch({ suggestedMarginNote: v })}
+                />
               </div>
-            </td>
-            <td className={`${cell} font-bold`}>REMARKS</td>
-            <td colSpan={3} className={`${cell} bg-emerald-100/80`}>
-              <InlineInput
-                ariaLabel="Remarks"
-                className="text-center font-bold italic"
-                placeholder="TOOLING COST / Remarks"
-                value={remarksValue}
-                onChange={handleRemarksChange}
-              />
-            </td>
-            <td className={`${cell} font-bold`}>
-              <div>QUOTED PRICE</div>
-              <EditablePeso
-                value={String(costing.quotedPrice ?? '').trim() !== '' ? costing.quotedPrice : r.netPrice || ''}
-                onChange={(v) => patch({ quotedPrice: v })}
-                symbol={symbol}
-                bold
-              />
-            </td>
-            <td className={`${cell} font-bold`}>
-              <div>QUOTATION NO:</div>
-              <InlineInput
-                ariaLabel="Quotation number"
-                className="font-normal"
-                value={costing.quotationNo ?? ''}
-                onChange={(v) => patch({ quotationNo: v })}
-              />
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
-      {/* Signatories */}
-      {opts.showSignatories !== false && (
-        <div className="grid grid-cols-3 gap-6 px-2 pt-4 text-[10.5px]">
-          <div className="flex items-center gap-1 border-t border-slate-900 pt-1">
-            <span className="shrink-0 font-semibold">Prepared by:</span>
-            <InlineInput ariaLabel="Prepared by" value={costing.preparedBy ?? ''} onChange={(v) => patch({ preparedBy: v })} />
-          </div>
-          <div className="flex items-center gap-1 border-t border-slate-900 pt-1">
-            <span className="shrink-0 font-semibold">Reviewed By:</span>
-            <InlineInput ariaLabel="Reviewed by" value={costing.reviewedBy ?? ''} onChange={(v) => patch({ reviewedBy: v })} />
-          </div>
-          <div className="flex items-center gap-1 border-t border-slate-900 pt-1">
-            <span className="shrink-0 font-semibold">Approved by:</span>
-            <InlineInput ariaLabel="Approved by" value={costing.approvedBy ?? ''} onChange={(v) => patch({ approvedBy: v })} />
-          </div>
-        </div>
-      )}
-
-      {/* Document Control Footer (directly editable!) */}
-      {opts.showDocControl !== false && (
-        <div className="mt-3 max-w-xs space-y-0.5 text-[9.5px] leading-snug text-slate-700">
-          <div>
-            <InlineInput
-              ariaLabel="Form code"
-              className="w-32 font-bold"
-              value={costing.formCode ?? settings.formCode ?? 'EFO01-01A'}
-              onChange={(v) => patch({ formCode: v })}
-            />
-          </div>
-          <div className="flex items-center gap-1">
-            <span className="shrink-0">Date Revised:</span>
-            <BlankDateInput
-              ariaLabel="Date revised"
-              format="long"
-              className="w-28 underline"
-              value={costing.dateRevised ?? settings.dateRevised ?? '2013-09-10'}
-              onChange={(v) => patch({ dateRevised: v })}
-            />
-          </div>
-          <div className="flex items-center gap-1">
-            <span className="shrink-0">Date Effective:</span>
-            <BlankDateInput
-              ariaLabel="Date effective"
-              format="long"
-              className="w-28 underline"
-              value={costing.dateEffective ?? settings.dateEffective ?? '2013-09-10'}
-              onChange={(v) => patch({ dateEffective: v })}
-            />
-          </div>
-          <div className="flex items-center gap-1">
-            <span className="shrink-0">Retention Period:</span>
-            <InlineInput
-              ariaLabel="Retention period"
-              className="underline"
-              value={costing.retentionPeriod ?? settings.retentionPeriod ?? '3 years'}
-              onChange={(v) => patch({ retentionPeriod: v })}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Suggested Margin Boxes */}
-      {opts.showSuggestedMargin !== false && (
-        <div className="mt-6">
-          <div className="mb-2 text-center text-[10.5px] font-semibold text-slate-700">Suggested Margin</div>
-          <div className="grid grid-cols-2 gap-8 px-6">
-            <div className="border-2 border-amber-400 px-3 py-1.5 text-xs font-medium text-slate-800">
-              <InlineInput
-                ariaLabel="Suggested margin note"
-                placeholder="e.g. 27% NPD from existing customer"
-                value={costing.suggestedMarginNote ?? ''}
-                onChange={(v) => patch({ suggestedMarginNote: v })}
-              />
-            </div>
-            <div className="border-2 border-amber-400 px-3 py-1.5 text-xs font-medium tabular-nums text-slate-800">
-              <InlineInput
-                ariaLabel="Suggested margin value"
-                placeholder="e.g. 27"
-                value={costing.suggestedMarginValue ?? ''}
-                onChange={(v) => patch({ suggestedMarginValue: v })}
-              />
+              <div className="border-2 border-amber-400 px-3 py-1.5 text-xs font-medium tabular-nums text-slate-800">
+                <InlineInput
+                  ariaLabel="Suggested margin value"
+                  placeholder="e.g. 27"
+                  value={costing.suggestedMarginValue ?? ''}
+                  onChange={(v) => patch({ suggestedMarginValue: v })}
+                />
+              </div>
             </div>
           </div>
-        </div>
-      )}
-    </article>
+        )}
+      </article>
     </div>
   );
 }
@@ -1025,6 +1028,7 @@ function ExcelFormulaSidePanel({ costing, r, symbol, formulas, onRollWidth, onOp
 
 export default function PreviewPage({ costing, dirty = false, isSaved = false, onChange, onSave, onNew, onOpenFormulas }) {
   const { settings, money, symbol, formulas } = useApp();
+  const isDesktop = useMediaQuery('(min-width: 768px)');
   const [hideProfit, setHideProfit] = useState(false);
   const [showItems, setShowItems] = useState(false);
   const [savingPdf, setSavingPdf] = useState(false);
@@ -1098,297 +1102,46 @@ export default function PreviewPage({ costing, dirty = false, isSaved = false, o
             ? 'costing'
             : 'npd_costing';
       await downloadPdf(sheetsRef.current, costing, suffix);
+    } catch (err) {
+      console.error('PDF export failed:', err);
+      window.alert(`Could not save PDF: ${err?.message || err}`);
     } finally {
       setSavingPdf(false);
     }
   };
 
-  return (
-    <div className="mx-auto max-w-[78rem] px-3 pb-24 pt-4 sm:px-6 lg:pb-10 print:max-w-none print:p-0">
-      <div className="no-print mb-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <h1 className="text-lg font-extrabold tracking-tight sm:text-xl">
-              {isSaved ? 'Edit costing' : 'New costing'}
-            </h1>
-            {dirty && (
-              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">
-                Unsaved changes
-              </span>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {onNew && (
-              <button className="btn btn-ghost" onClick={onNew}>
-                <FilePlus2 size={16} /> New
-              </button>
-            )}
-            {onSave && (
-              <button className="btn btn-primary" onClick={onSave} data-testid="save-btn">
-                <Save size={16} /> Save
-              </button>
-            )}
-            <button
-              className="btn btn-outline"
-              onClick={() => downloadExcel(costing, { settings, hideProfit, formulas })}
-              title="Download formatted Excel file (pre-sized, live formulas)"
-            >
-              <FileSpreadsheet size={16} className="text-emerald-700" /> Excel (.xlsx)
-            </button>
-            <button className="btn btn-outline" onClick={() => downloadCsv(costing, { hideProfit, showItems: !hideProfit || showItems, currency: settings.currency, formulas })}>
-              <FileDown size={16} /> CSV
-            </button>
-            <button
-              className="btn btn-outline"
-              onClick={handleSavePdf}
-              disabled={!hasVisibleSheet || savingPdf}
-              data-testid="save-pdf-btn"
-              title="Download the selected sheets directly as a PDF file"
-            >
-              <FileText size={16} className="text-rose-700" /> {savingPdf ? 'Saving PDF…' : 'Save as PDF'}
-            </button>
-            <button
-              className="btn btn-outline"
-              onClick={() => window.print()}
-              disabled={!hasVisibleSheet}
-              data-testid="print-btn"
-              title="Send the selected sheets to your printer"
-            >
-              <Printer size={16} /> Print
-            </button>
-          </div>
-        </div>
+  const handleExportExcel = async () => {
+    try {
+      await downloadExcel(costing, { settings, hideProfit, formulas });
+    } catch (err) {
+      console.error('Excel export failed:', err);
+      window.alert(`Could not save Excel: ${err?.message || err}`);
+    }
+  };
 
-        <div className="card space-y-3 p-3">
-          {/* Quick Print / Save Mode Selector */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-2.5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 text-xs font-bold uppercase tracking-wide text-slate-600">Print / Save:</span>
-              {[
-                {
-                  label: 'Both Forms (NPD + Costing)',
-                  active: !hideProfit && opts.showNpdForm !== false && opts.showCostingForm !== false,
-                  apply: () => {
-                    setHideProfit(false);
-                    patchOpts({ showNpdForm: true, showCostingForm: true });
-                  },
-                },
-                {
-                  label: 'NPD Only',
-                  active: !hideProfit && opts.showNpdForm !== false && opts.showCostingForm === false,
-                  apply: () => {
-                    setHideProfit(false);
-                    patchOpts({ showNpdForm: true, showCostingForm: false });
-                  },
-                },
-                {
-                  label: 'Costing Only',
-                  active: !hideProfit && opts.showNpdForm === false && opts.showCostingForm !== false,
-                  apply: () => {
-                    setHideProfit(false);
-                    patchOpts({ showNpdForm: false, showCostingForm: true });
-                  },
-                },
-                {
-                  label: 'Client Quote',
-                  active: hideProfit,
-                  apply: () => toggleQuote(true),
-                },
-              ].map((m) => (
-                <button
-                  key={m.label}
-                  type="button"
-                  onClick={m.apply}
-                  className={`rounded-md border px-2.5 py-1 text-xs font-bold transition-colors ${
-                    m.active
-                      ? 'border-slate-900 bg-slate-900 text-white'
-                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
+  const handleExportCsv = async () => {
+    try {
+      await downloadCsv(costing, { hideProfit, showItems: !hideProfit || showItems, currency: settings.currency, formulas });
+    } catch (err) {
+      console.error('CSV export failed:', err);
+      window.alert(`Could not save CSV: ${err?.message || err}`);
+    }
+  };
 
-            {!hideProfit && (
-              <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-700">
-                <div className="flex items-center gap-1.5" title="Matches Excel cell Q4 (blank = auto floor(W_in) + 2)">
-                  <label htmlFor="preview-roll-w">Carton Roll W (in):</label>
-                  <NumberField
-                    id="preview-roll-w"
-                    className="input input-num !w-20 !py-1 text-xs"
-                    placeholder={r.cartonRollIn > 0 ? `${r.cartonRollIn}"` : 'auto'}
-                    value={rollW}
-                    onChange={(v) => patchCarton({ rollWidthIn: v })}
-                  />
-                  {String(rollW) !== '' && (
-                    <button
-                      type="button"
-                      title="Switch back to auto whole number + 2"
-                      className="btn btn-ghost btn-sm !px-1.5 !py-0.5 text-[11px]"
-                      onClick={() => patchCarton({ rollWidthIn: '' })}
-                    >
-                      Auto
-                    </button>
-                  )}
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <label htmlFor="print-scale">Print scale:</label>
-                  <select
-                    id="print-scale"
-                    className="input !w-auto !py-1 text-xs"
-                    value={opts.scale ?? 100}
-                    onChange={(e) => patchOpts({ scale: Number(e.target.value) })}
-                  >
-                    <option value={80}>80%</option>
-                    <option value={90}>90%</option>
-                    <option value={95}>95%</option>
-                    <option value={100}>100%</option>
-                    <option value={105}>105%</option>
-                    <option value={110}>110%</option>
-                  </select>
-                </div>
-              </div>
-            )}
-          </div>
+  const handlePrint = () => {
+    if (isNativeApp()) {
+      handleSavePdf();
+    } else {
+      window.print();
+    }
+  };
 
-          {/* Granular Section Checkboxes (collapsible on mobile phones) */}
-          <div className="sm:hidden">
-            <button
-              type="button"
-              onClick={() => setMobileOptsOpen((o) => !o)}
-              className="flex w-full items-center justify-between rounded-md bg-slate-100 px-2.5 py-1.5 text-xs font-bold text-slate-700"
-            >
-              <span className="inline-flex items-center gap-1.5">
-                <SlidersHorizontal size={13} /> Customize sections &amp; print options
-              </span>
-              <ChevronDown size={14} className={`transition-transform ${mobileOptsOpen ? 'rotate-180' : ''}`} />
-            </button>
-          </div>
-          <div className={`${mobileOptsOpen ? 'flex' : 'hidden'} flex-wrap items-center gap-x-5 gap-y-2 sm:flex`}>
-            {!hideProfit && (
-              <>
-                <Toggle
-                  checked={opts.showNpdForm !== false}
-                  onChange={(v) => patchOpts({ showNpdForm: v })}
-                  label="NPD Form (CSFO02-03A)"
-                />
-                <Toggle
-                  checked={opts.showCostingForm !== false}
-                  onChange={(v) => patchOpts({ showCostingForm: v })}
-                  label="Costing Form (EFO01-01A)"
-                />
-                {opts.showCostingForm !== false && (
-                  <>
-                    <Toggle
-                      checked={opts.showMaterialSpecs !== false}
-                      onChange={(v) => patchOpts({ showMaterialSpecs: v })}
-                      label="Material specs"
-                    />
-                    {mats.length > 0 && (
-                      <Toggle
-                        checked={opts.showExtraMaterials !== false}
-                        onChange={(v) => patchOpts({ showExtraMaterials: v })}
-                        label="Additional materials"
-                      />
-                    )}
-                    <Toggle
-                      checked={opts.showProcessGrid !== false}
-                      onChange={(v) => patchOpts({ showProcessGrid: v })}
-                      label="Process / Consumables / Others"
-                    />
-                    <Toggle
-                      checked={opts.showSignatories !== false}
-                      onChange={(v) => patchOpts({ showSignatories: v })}
-                      label="Signatories"
-                    />
-                    <Toggle
-                      checked={opts.showDocControl !== false}
-                      onChange={(v) => patchOpts({ showDocControl: v })}
-                      label="Form code / dates"
-                    />
-                    <Toggle
-                      checked={opts.showSuggestedMargin !== false}
-                      onChange={(v) => patchOpts({ showSuggestedMargin: v })}
-                      label="Suggested margin"
-                    />
-                  </>
-                )}
-              </>
-            )}
-            {hideProfit && (
-              <Toggle
-                checked={showItems}
-                onChange={setShowItems}
-                label="Show itemized lines"
-                hint={showItems ? '⚠ Line items show your unit costs' : 'Materials, labor and overhead rows'}
-              />
-            )}
-          </div>
-        </div>
-
-        {!hideProfit && (
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Quick calculators:</span>
-                {[
-                  { id: 'rsc', label: 'RSC Box → Board Size', icon: Ruler },
-                  { id: 'tooling', label: 'Tooling (Die-cut Blade)', icon: Scissors },
-                  { id: 'summary', label: 'Pricing & Profit Summary', icon: Receipt },
-                ].map((t) => {
-                  const Icon = t.icon;
-                  const active = openTool === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => setOpenTool(active ? null : t.id)}
-                      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${
-                        active
-                          ? 'border-amber-500 bg-amber-100 text-slate-900'
-                          : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                      }`}
-                    >
-                      <Icon size={13} className="text-amber-600" /> {t.label}
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="text-xs text-slate-500">
-                Click any cell on the paper to edit · number cells accept <code>=105/300</code>
-              </p>
-            </div>
-
-            {openTool === 'rsc' && (
-              <RscBoardCard
-                box={costing.rscBox ?? { L: '', W: '', H: '' }}
-                specs={costing.materialSpecs}
-                onBox={(rscBox) => onChange?.((d) => ({ ...d, rscBox }))}
-                onApply={applyBoard}
-              />
-            )}
-            {openTool === 'tooling' && <ToolingCard r={r} {...toolingOps} />}
-            {openTool === 'summary' && (
-              <div className="card max-w-md p-4">
-                <SummaryPanel
-                  r={r}
-                  pricing={costing.pricing}
-                  onPricing={(p) => onChange?.((d) => ({ ...d, pricing: { ...d.pricing, ...p } }))}
-                  batchSize={costing.batchSize}
-                />
-              </div>
-            )}
-
-            <div className="flex items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-900 sm:hidden">
-              <MoveHorizontal size={14} className="shrink-0 text-amber-700" />
-              <span>Swipe left/right on the paper to view &amp; tap any cell to edit.</span>
-            </div>
-          </div>
-        )}
-      </div>
-
-      <div ref={sheetsRef}>
+  const sheetsMarkup = (
+    <div
+      ref={sheetsRef}
+      className={isDesktop ? '' : 'fixed left-[-9999px] top-0 w-[820px] pointer-events-none'}
+      aria-hidden={!isDesktop || undefined}
+    >
       {!hideProfit ? (
         <>
           {opts.showNpdForm !== false && (
@@ -1559,43 +1312,320 @@ export default function PreviewPage({ costing, dirty = false, isSaved = false, o
           </footer>
         </article>
       )}
-      </div>
+    </div>
+  );
 
-      {/* Sticky Mobile Bottom Bar: live cost + quick Save & PDF on phones */}
-      <div
-        className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-slate-300 bg-white/95 px-3 py-2 shadow-[0_-6px_20px_rgba(15,23,42,0.14)] backdrop-blur lg:hidden"
-        style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
-      >
-        <div className="mx-auto flex max-w-xl items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="min-w-0">
-              <div className="text-[10px] font-bold uppercase text-slate-500">Based Cost</div>
-              <div className="truncate text-sm font-extrabold tabular-nums text-slate-900">{money(r.totalCost)}</div>
-            </div>
-            <div className="min-w-0">
-              <div className="text-[10px] font-bold uppercase text-slate-500">Quoted</div>
-              <div className="truncate text-sm font-extrabold tabular-nums text-amber-700">
-                {money(String(costing.quotedPrice ?? '').trim() !== '' ? toNum(costing.quotedPrice) : r.netPrice)}
-              </div>
-            </div>
+  if (!isDesktop) {
+    return (
+      <>
+        <MobileCostingWorkspace
+          costing={costing}
+          r={r}
+          dirty={dirty}
+          isSaved={isSaved}
+          hideProfit={hideProfit}
+          setHideProfit={setHideProfit}
+          showItems={showItems}
+          setShowItems={setShowItems}
+          savingPdf={savingPdf}
+          hasVisibleSheet={hasVisibleSheet}
+          onChange={onChange ?? (() => {})}
+          onSave={onSave}
+          onNew={onNew}
+          onExportPdf={handleSavePdf}
+          onExportExcel={handleExportExcel}
+          onExportCsv={handleExportCsv}
+          onOpenFormulas={onOpenFormulas}
+        />
+        {sheetsMarkup}
+      </>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-[78rem] px-3 pb-24 pt-4 sm:px-6 lg:pb-10 print:max-w-none print:p-0">
+      <div className="no-print mb-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <h1 className="text-lg font-extrabold tracking-tight sm:text-xl">
+              {isSaved ? 'Edit costing' : 'New costing'}
+            </h1>
+            {dirty && (
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">
+                Unsaved changes
+              </span>
+            )}
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex flex-wrap gap-2">
+            {onNew && (
+              <button className="btn btn-ghost" onClick={onNew}>
+                <FilePlus2 size={16} /> New
+              </button>
+            )}
+            {onSave && (
+              <button className="btn btn-primary" onClick={onSave} data-testid="save-btn">
+                <Save size={16} /> Save
+              </button>
+            )}
             <button
-              type="button"
-              className="btn btn-outline btn-sm"
+              className="btn btn-outline"
+              onClick={handleExportExcel}
+              title="Download formatted Excel file (pre-sized, live formulas)"
+            >
+              <FileSpreadsheet size={16} className="text-emerald-700" /> Excel (.xlsx)
+            </button>
+            <button className="btn btn-outline" onClick={handleExportCsv}>
+              <FileDown size={16} /> CSV
+            </button>
+            <button
+              className="btn btn-outline"
               onClick={handleSavePdf}
               disabled={!hasVisibleSheet || savingPdf}
+              data-testid="save-pdf-btn"
+              title="Download the selected sheets directly as a PDF file"
             >
-              <FileText size={14} className="text-rose-700" /> {savingPdf ? '…' : 'PDF'}
+              <FileText size={16} className="text-rose-700" /> {savingPdf ? 'Saving PDF…' : 'Save as PDF'}
             </button>
-            {onSave && (
-              <button type="button" className="btn btn-primary btn-sm" onClick={onSave}>
-                <Save size={14} /> Save
-              </button>
+            <button
+              className="btn btn-outline"
+              onClick={handlePrint}
+              disabled={!hasVisibleSheet}
+              data-testid="print-btn"
+              title="Send the selected sheets to your printer"
+            >
+              <Printer size={16} /> Print
+            </button>
+          </div>
+        </div>
+
+        <div className="card space-y-3 p-3">
+          {/* Quick Print / Save Mode Selector */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-2.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-xs font-bold uppercase tracking-wide text-slate-600">Print / Save:</span>
+              {[
+                {
+                  label: 'Both Forms (NPD + Costing)',
+                  active: !hideProfit && opts.showNpdForm !== false && opts.showCostingForm !== false,
+                  apply: () => {
+                    setHideProfit(false);
+                    patchOpts({ showNpdForm: true, showCostingForm: true });
+                  },
+                },
+                {
+                  label: 'NPD Only',
+                  active: !hideProfit && opts.showNpdForm !== false && opts.showCostingForm === false,
+                  apply: () => {
+                    setHideProfit(false);
+                    patchOpts({ showNpdForm: true, showCostingForm: false });
+                  },
+                },
+                {
+                  label: 'Costing Only',
+                  active: !hideProfit && opts.showNpdForm === false && opts.showCostingForm !== false,
+                  apply: () => {
+                    setHideProfit(false);
+                    patchOpts({ showNpdForm: false, showCostingForm: true });
+                  },
+                },
+                {
+                  label: 'Client Quote',
+                  active: hideProfit,
+                  apply: () => toggleQuote(true),
+                },
+              ].map((m) => (
+                <button
+                  key={m.label}
+                  type="button"
+                  onClick={m.apply}
+                  className={`rounded-md border px-2.5 py-1 text-xs font-bold transition-colors ${m.active
+                      ? 'border-slate-900 bg-slate-900 text-white'
+                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+
+            {!hideProfit && (
+              <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-700">
+                <div className="flex items-center gap-1.5" title="Matches Excel cell Q4 (blank = auto floor(W_in) + 2)">
+                  <label htmlFor="preview-roll-w">Carton Roll W (in):</label>
+                  <NumberField
+                    id="preview-roll-w"
+                    className="input input-num !w-20 !py-1 text-xs"
+                    placeholder={r.cartonRollIn > 0 ? `${r.cartonRollIn}"` : 'auto'}
+                    value={rollW}
+                    onChange={(v) => patchCarton({ rollWidthIn: v })}
+                  />
+                  {String(rollW) !== '' && (
+                    <button
+                      type="button"
+                      title="Switch back to auto whole number + 2"
+                      className="btn btn-ghost btn-sm !px-1.5 !py-0.5 text-[11px]"
+                      onClick={() => patchCarton({ rollWidthIn: '' })}
+                    >
+                      Auto
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <label htmlFor="print-scale">Print scale:</label>
+                  <select
+                    id="print-scale"
+                    className="input !w-auto !py-1 text-xs"
+                    value={opts.scale ?? 100}
+                    onChange={(e) => patchOpts({ scale: Number(e.target.value) })}
+                  >
+                    <option value={80}>80%</option>
+                    <option value={90}>90%</option>
+                    <option value={95}>95%</option>
+                    <option value={100}>100%</option>
+                    <option value={105}>105%</option>
+                    <option value={110}>110%</option>
+                  </select>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Granular Section Checkboxes (collapsible on mobile phones) */}
+          <div className="sm:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileOptsOpen((o) => !o)}
+              className="flex w-full items-center justify-between rounded-md bg-slate-100 px-2.5 py-1.5 text-xs font-bold text-slate-700"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <SlidersHorizontal size={13} /> Customize sections &amp; print options
+              </span>
+              <ChevronDown size={14} className={`transition-transform ${mobileOptsOpen ? 'rotate-180' : ''}`} />
+            </button>
+          </div>
+          <div className={`${mobileOptsOpen ? 'flex' : 'hidden'} flex-wrap items-center gap-x-5 gap-y-2 sm:flex`}>
+            {!hideProfit && (
+              <>
+                <Toggle
+                  checked={opts.showNpdForm !== false}
+                  onChange={(v) => patchOpts({ showNpdForm: v })}
+                  label="NPD Form (CSFO02-03A)"
+                />
+                <Toggle
+                  checked={opts.showCostingForm !== false}
+                  onChange={(v) => patchOpts({ showCostingForm: v })}
+                  label="Costing Form (EFO01-01A)"
+                />
+                {opts.showCostingForm !== false && (
+                  <>
+                    <Toggle
+                      checked={opts.showMaterialSpecs !== false}
+                      onChange={(v) => patchOpts({ showMaterialSpecs: v })}
+                      label="Material specs"
+                    />
+                    {mats.length > 0 && (
+                      <Toggle
+                        checked={opts.showExtraMaterials !== false}
+                        onChange={(v) => patchOpts({ showExtraMaterials: v })}
+                        label="Additional materials"
+                      />
+                    )}
+                    <Toggle
+                      checked={opts.showProcessGrid !== false}
+                      onChange={(v) => patchOpts({ showProcessGrid: v })}
+                      label="Process / Consumables / Others"
+                    />
+                    <Toggle
+                      checked={opts.showSignatories !== false}
+                      onChange={(v) => patchOpts({ showSignatories: v })}
+                      label="Signatories"
+                    />
+                    <Toggle
+                      checked={opts.showDocControl !== false}
+                      onChange={(v) => patchOpts({ showDocControl: v })}
+                      label="Form code / dates"
+                    />
+                    <Toggle
+                      checked={opts.showSuggestedMargin !== false}
+                      onChange={(v) => patchOpts({ showSuggestedMargin: v })}
+                      label="Suggested margin"
+                    />
+                  </>
+                )}
+              </>
+            )}
+            {hideProfit && (
+              <Toggle
+                checked={showItems}
+                onChange={setShowItems}
+                label="Show itemized lines"
+                hint={showItems ? '⚠ Line items show your unit costs' : 'Materials, labor and overhead rows'}
+              />
             )}
           </div>
         </div>
+
+        {!hideProfit && (
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Quick calculators:</span>
+                {[
+                  { id: 'rsc', label: 'RSC Box → Board Size', icon: Ruler },
+                  { id: 'tooling', label: 'Tooling (Die-cut Blade)', icon: Scissors },
+                  { id: 'summary', label: 'Pricing & Profit Summary', icon: Receipt },
+                ].map((t) => {
+                  const Icon = t.icon;
+                  const active = openTool === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setOpenTool(active ? null : t.id)}
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${active
+                          ? 'border-amber-500 bg-amber-100 text-slate-900'
+                          : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                        }`}
+                    >
+                      <Icon size={13} className="text-amber-600" /> {t.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-slate-500">
+                Click any cell on the paper to edit · number cells accept <code>=105/300</code>
+              </p>
+            </div>
+
+            {openTool === 'rsc' && (
+              <RscBoardCard
+                box={costing.rscBox ?? { L: '', W: '', H: '' }}
+                specs={costing.materialSpecs}
+                onBox={(rscBox) => onChange?.((d) => ({ ...d, rscBox }))}
+                onApply={applyBoard}
+              />
+            )}
+            {openTool === 'tooling' && <ToolingCard r={r} {...toolingOps} />}
+            {openTool === 'summary' && (
+              <div className="card max-w-md p-4">
+                <SummaryPanel
+                  r={r}
+                  pricing={costing.pricing}
+                  onPricing={(p) => onChange?.((d) => ({ ...d, pricing: { ...d.pricing, ...p } }))}
+                  batchSize={costing.batchSize}
+                />
+              </div>
+            )}
+
+            <div className="flex items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-900 sm:hidden">
+              <MoveHorizontal size={14} className="shrink-0 text-amber-700" />
+              <span>Swipe left/right on the paper to view &amp; tap any cell to edit.</span>
+            </div>
+          </div>
+        )}
       </div>
+
+      {sheetsMarkup}
     </div>
   );
 }
