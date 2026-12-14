@@ -48,10 +48,13 @@ const Field = ({ label, hint, children, className = '' }) => (
  */
 function MobileFitPaper({ children }) {
   const outerRef = useRef(null);
+  const spacerRef = useRef(null);
   const innerRef = useRef(null);
+  const pctRef = useRef(null);
   const [mode, setMode] = useState('fit'); // 'fit' | number (e.g. 0.75, 1, 1.25)
   const [fitScale, setFitScale] = useState(0.45);
   const [innerH, setInnerH] = useState(null);
+  const [pinching, setPinching] = useState(false);
 
   const PAPER_W = 820;
   const scale = mode === 'fit' ? fitScale : mode;
@@ -59,6 +62,8 @@ function MobileFitPaper({ children }) {
   scaleRef.current = scale;
   const fitRef = useRef(fitScale);
   fitRef.current = fitScale;
+  const innerHRef = useRef(innerH);
+  innerHRef.current = innerH;
 
   useEffect(() => {
     const measure = () => {
@@ -81,11 +86,12 @@ function MobileFitPaper({ children }) {
     };
   }, []);
 
-  // Native two-finger pinch-to-zoom (non-passive so Android WebView lets us zoom only the paper)
+  // 60fps two-finger pinch-to-zoom via direct GPU transform (zero React re-renders during pinch)
   useEffect(() => {
     const el = outerRef.current;
     if (!el) return;
     let pinch = null;
+    let rafId = null;
 
     const getDist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
     const getMid = (t) => ({
@@ -93,15 +99,36 @@ function MobileFitPaper({ children }) {
       y: (t[0].clientY + t[1].clientY) / 2,
     });
 
+    const applyVisualScale = (s, scrollX, scrollY) => {
+      if (innerRef.current) {
+        innerRef.current.style.transform = `scale(${s})`;
+      }
+      if (spacerRef.current) {
+        spacerRef.current.style.width = `${Math.ceil(PAPER_W * s)}px`;
+        if (innerHRef.current) {
+          spacerRef.current.style.height = `${Math.ceil(innerHRef.current * s)}px`;
+        }
+      }
+      if (pctRef.current) {
+        pctRef.current.textContent = `${Math.round(s * 100)}%`;
+      }
+      if (scrollX !== undefined) el.scrollLeft = scrollX;
+      if (scrollY !== undefined) el.scrollTop = scrollY;
+    };
+
     const onStart = (e) => {
       if (e.touches.length === 2) {
         const rect = el.getBoundingClientRect();
         const mid = getMid(e.touches);
         const curScale = scaleRef.current;
+        setPinching(true);
+        // Ensure container is scrollable immediately when starting a pinch from Fit mode
+        el.style.height = '';
+        el.style.maxHeight = '72vh';
         pinch = {
           startDist: getDist(e.touches) || 1,
           startScale: curScale,
-          // Content coordinates under the pinch midpoint
+          latestScale: curScale,
           contentX: (el.scrollLeft + (mid.x - rect.left)) / curScale,
           contentY: (el.scrollTop + (mid.y - rect.top)) / curScale,
         };
@@ -112,22 +139,39 @@ function MobileFitPaper({ children }) {
       if (e.touches.length === 2 && pinch) {
         e.preventDefault();
         const dist = getDist(e.touches);
-        const minS = Math.max(0.35, fitRef.current * 0.95);
-        const nextScale = Math.max(minS, Math.min(2.0, Number((pinch.startScale * (dist / pinch.startDist)).toFixed(3))));
+        const minS = Math.max(0.35, fitRef.current * 0.9);
+        const nextScale = Math.max(minS, Math.min(2.0, pinch.startScale * (dist / pinch.startDist)));
+        pinch.latestScale = nextScale;
         scaleRef.current = nextScale;
-        setMode(nextScale);
 
         const rect = el.getBoundingClientRect();
         const mid = getMid(e.touches);
-        requestAnimationFrame(() => {
-          el.scrollLeft = Math.max(0, pinch.contentX * nextScale - (mid.x - rect.left));
-          el.scrollTop = Math.max(0, pinch.contentY * nextScale - (mid.y - rect.top));
+        const targetX = Math.max(0, pinch.contentX * nextScale - (mid.x - rect.left));
+        const targetY = Math.max(0, pinch.contentY * nextScale - (mid.y - rect.top));
+
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(() => {
+          applyVisualScale(nextScale, targetX, targetY);
+          rafId = null;
         });
       }
     };
 
     const onEnd = (e) => {
-      if (e.touches.length < 2) pinch = null;
+      if (e.touches.length < 2 && pinch) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        const finalScale = Number(pinch.latestScale.toFixed(3));
+        pinch = null;
+        setPinching(false);
+        if (finalScale <= fitRef.current + 0.02) {
+          setMode('fit');
+        } else {
+          setMode(finalScale);
+        }
+      }
     };
 
     el.addEventListener('touchstart', onStart, { passive: true });
@@ -135,6 +179,7 @@ function MobileFitPaper({ children }) {
     el.addEventListener('touchend', onEnd, { passive: true });
     el.addEventListener('touchcancel', onEnd, { passive: true });
     return () => {
+      if (rafId) cancelAnimationFrame(rafId);
       el.removeEventListener('touchstart', onStart);
       el.removeEventListener('touchmove', onMove);
       el.removeEventListener('touchend', onEnd);
@@ -182,7 +227,9 @@ function MobileFitPaper({ children }) {
           >
             <ZoomOut size={15} />
           </button>
-          <span className="w-11 text-center text-xs font-extrabold tabular-nums text-slate-800">{pct}%</span>
+          <span ref={pctRef} className="w-11 text-center text-xs font-extrabold tabular-nums text-slate-800">
+            {pct}%
+          </span>
           <button
             type="button"
             aria-label="Zoom in"
@@ -205,11 +252,12 @@ function MobileFitPaper({ children }) {
         style={{
           touchAction: 'pan-x pan-y',
           WebkitOverflowScrolling: 'touch',
-          maxHeight: isZoomed ? '72vh' : undefined,
-          height: !isZoomed && innerH ? `${Math.ceil(innerH * scale) + 16}px` : undefined,
+          maxHeight: isZoomed || pinching ? '72vh' : undefined,
+          height: !isZoomed && !pinching && innerH ? `${Math.ceil(innerH * scale) + 16}px` : undefined,
         }}
       >
         <div
+          ref={spacerRef}
           style={{
             width: `${Math.ceil(PAPER_W * scale)}px`,
             height: innerH ? `${Math.ceil(innerH * scale)}px` : undefined,
@@ -222,6 +270,8 @@ function MobileFitPaper({ children }) {
               width: `${PAPER_W}px`,
               transform: `scale(${scale})`,
               transformOrigin: 'top left',
+              willChange: 'transform',
+              transition: pinching ? 'none' : 'transform 160ms ease-out',
             }}
           >
             {children}
@@ -263,30 +313,79 @@ export default function MobileCostingWorkspace({
   const [matTab, setMatTab] = useState('carton'); // 'carton' | 'foam' | 'others'
   const [showRsc, setShowRsc] = useState(false);
   const [showTooling, setShowTooling] = useState(false);
-  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [kbOffset, setKbOffset] = useState(0);
+  const [isTyping, setIsTyping] = useState(false);
 
-  // Hide the sticky bottom bar whenever an input is focused / keyboard is open
+  // Keep the bottom bar sitting cleanly above the keyboard/keypad AND auto-center
+  // the focused input in the visible area so nothing blocks what you're filling in.
   useEffect(() => {
     const isEditable = (el) =>
-      el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT');
-    const onFocusIn = (e) => {
-      if (isEditable(e.target) && e.target.type !== 'checkbox' && e.target.type !== 'radio') {
-        setKeyboardOpen(true);
+      el &&
+      (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') &&
+      el.type !== 'checkbox' &&
+      el.type !== 'radio';
+
+    let t1 = null;
+    let t2 = null;
+
+    const recenter = (el) => {
+      if (!isEditable(el) || !document.contains(el)) return;
+      // If the input lives inside the zoomable Paper scroll box, center it inside
+      // that scroll box first (horizontally + vertically), then center on screen.
+      const paperBox = el.closest('.fit-paper-outer');
+      if (paperBox) {
+        const boxRect = paperBox.getBoundingClientRect();
+        const elRect = el.getBoundingClientRect();
+        const targetLeft = paperBox.scrollLeft + (elRect.left - boxRect.left) - boxRect.width / 2 + elRect.width / 2;
+        const targetTop = paperBox.scrollTop + (elRect.top - boxRect.top) - boxRect.height / 2 + elRect.height / 2;
+        paperBox.scrollTo({
+          left: Math.max(0, targetLeft),
+          top: Math.max(0, targetTop),
+          behavior: 'smooth',
+        });
       }
+      el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
     };
+
+    const syncViewport = () => {
+      const vv = window.visualViewport;
+      if (vv) {
+        // On Android APK with adjustResize, layout viewport already shrinks so offset ≈ 0.
+        // On mobile browsers where layout viewport stays full height, lift bar above keyboard.
+        const gap = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+        setKbOffset(gap > 40 ? gap : 0);
+      }
+      const active = document.activeElement;
+      if (isEditable(active)) recenter(active);
+    };
+
+    const onFocusIn = (e) => {
+      if (!isEditable(e.target)) return;
+      setIsTyping(true);
+      clearTimeout(t1);
+      clearTimeout(t2);
+      // Recenter once immediately and again after the Android keyboard animation settles
+      t1 = setTimeout(() => recenter(e.target), 120);
+      t2 = setTimeout(() => recenter(e.target), 350);
+    };
+
     const onFocusOut = () => {
       setTimeout(() => {
-        const active = document.activeElement;
-        if (!isEditable(active) || active.type === 'checkbox' || active.type === 'radio') {
-          setKeyboardOpen(false);
-        }
+        if (!isEditable(document.activeElement)) setIsTyping(false);
       }, 120);
     };
+
     document.addEventListener('focusin', onFocusIn);
     document.addEventListener('focusout', onFocusOut);
+    window.visualViewport?.addEventListener('resize', syncViewport);
+    window.visualViewport?.addEventListener('scroll', syncViewport);
     return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
       document.removeEventListener('focusin', onFocusIn);
       document.removeEventListener('focusout', onFocusOut);
+      window.visualViewport?.removeEventListener('resize', syncViewport);
+      window.visualViewport?.removeEventListener('scroll', syncViewport);
     };
   }, []);
 
@@ -1323,11 +1422,15 @@ export default function MobileCostingWorkspace({
         </div>
       )}
 
-      {/* Sticky Mobile Bottom Bar (auto-hidden while keyboard/numpad is open) */}
-      {!keyboardOpen && (
+      {/* Sticky Mobile Bottom Bar — stays docked cleanly on top of the keyboard/keypad */}
       <div
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-300 bg-white/95 px-3 py-2.5 shadow-[0_-6px_20px_rgba(15,23,42,0.14)] backdrop-blur"
-        style={{ paddingBottom: 'max(0.6rem, env(safe-area-inset-bottom))' }}
+        className={`fixed inset-x-0 z-40 border-t border-slate-300 bg-white/95 px-3 shadow-[0_-6px_20px_rgba(15,23,42,0.14)] backdrop-blur transition-[padding] duration-150 ${
+          isTyping ? 'py-1.5' : 'py-2.5'
+        }`}
+        style={{
+          bottom: `${kbOffset}px`,
+          paddingBottom: isTyping ? '0.375rem' : 'max(0.6rem, env(safe-area-inset-bottom))',
+        }}
       >
         <div className="mx-auto flex max-w-xl items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-3.5">
@@ -1343,21 +1446,20 @@ export default function MobileCostingWorkspace({
           <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
-              className="btn btn-outline btn-sm !px-3 !py-2"
+              className="btn btn-outline btn-sm !px-3 !py-1.5"
               onClick={onExportPdf}
               disabled={!hasVisibleSheet || savingPdf}
             >
               <FileText size={15} className="text-rose-700" /> {savingPdf ? '…' : 'PDF'}
             </button>
             {onSave && (
-              <button type="button" className="btn btn-primary btn-sm !px-3.5 !py-2" onClick={onSave}>
+              <button type="button" className="btn btn-primary btn-sm !px-3.5 !py-1.5" onClick={onSave}>
                 <Save size={15} /> Save
               </button>
             )}
           </div>
         </div>
       </div>
-      )}
     </div>
   );
 }

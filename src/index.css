@@ -41,9 +41,13 @@ body { @apply bg-slate-100 text-slate-900 antialiased; font-family: var(--font-s
   }
 }
 
-/* Prevent iOS Safari auto-zoom on mobile form inputs outside the scaled paper */
-@media (max-width: 640px) {
+/* Prevent iOS Safari auto-zoom & keep focused inputs safely centered between header and bottom bar */
+@media (max-width: 767px) {
   .input { font-size: 16px; }
+  input, textarea, select {
+    scroll-margin-top: 76px;
+    scroll-margin-bottom: 96px;
+  }
 }
 
 @media print {
