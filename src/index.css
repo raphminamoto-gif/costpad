@@ -83,6 +83,8 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 .pdf-exporting .print\:block { display: block !important; }
 .pdf-exporting .print\:inline { display: inline !important; }
 .pdf-exporting .paper-scroll { overflow: visible !important; }
+.pdf-exporting .fit-paper-inner { transform: none !important; width: 820px !important; }
+.pdf-exporting .fit-paper-outer { height: auto !important; overflow: visible !important; }
 .pdf-exporting .print-sheet {
   border: 0 !important;
   box-shadow: none !important;

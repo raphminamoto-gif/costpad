@@ -1,18 +1,22 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Calculator,
   ChevronDown,
   FileCheck2,
   FileDown,
+  FilePenLine,
   FilePlus2,
   FileSpreadsheet,
   FileText,
+  Maximize2,
   Plus,
   Ruler,
   Save,
   Scissors,
   Share2,
   Trash2,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import { defaultNpdForm, newConsumableRow, newLaborRow } from '../lib/factories.js';
 import { lineTotal, toNum } from '../lib/calc.js';
@@ -38,15 +42,142 @@ const Field = ({ label, hint, children, className = '' }) => (
 );
 
 /**
+ * Scales the 820px A4 paper sheets to fit the phone width by default, with
+ * Fit / Zoom In / Zoom Out / 100% controls so you can preview the full page
+ * or zoom in to tap & edit any cell directly on the paper.
+ */
+function MobileFitPaper({ children }) {
+  const outerRef = useRef(null);
+  const innerRef = useRef(null);
+  const [mode, setMode] = useState('fit'); // 'fit' | number (e.g. 0.75, 1, 1.25)
+  const [fitScale, setFitScale] = useState(0.45);
+  const [innerH, setInnerH] = useState(null);
+
+  const PAPER_W = 820;
+
+  useEffect(() => {
+    const measure = () => {
+      if (outerRef.current) {
+        const w = outerRef.current.clientWidth;
+        if (w > 0) setFitScale(Math.min(1, Number((w / PAPER_W).toFixed(3))));
+      }
+      if (innerRef.current) {
+        setInnerH(innerRef.current.scrollHeight);
+      }
+    };
+    measure();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    if (ro && outerRef.current) ro.observe(outerRef.current);
+    if (ro && innerRef.current) ro.observe(innerRef.current);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
+
+  const scale = mode === 'fit' ? fitScale : mode;
+  const pct = Math.round(scale * 100);
+  const stepZoom = (delta) => {
+    const next = Math.max(0.35, Math.min(1.5, Number((scale + delta).toFixed(2))));
+    setMode(next);
+  };
+
+  return (
+    <div className="space-y-2.5">
+      {/* Zoom Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm">
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setMode('fit')}
+            className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-bold ${
+              mode === 'fit' ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-700'
+            }`}
+          >
+            <Maximize2 size={12} /> Fit
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode(1)}
+            className={`rounded-md border px-2.5 py-1 text-xs font-bold ${
+              mode === 1 ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-700'
+            }`}
+          >
+            100%
+          </button>
+        </div>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            aria-label="Zoom out"
+            onClick={() => stepZoom(-0.15)}
+            className="rounded-md border border-slate-300 bg-white p-1.5 text-slate-700 active:bg-slate-100"
+          >
+            <ZoomOut size={15} />
+          </button>
+          <span className="w-11 text-center text-xs font-extrabold tabular-nums text-slate-800">{pct}%</span>
+          <button
+            type="button"
+            aria-label="Zoom in"
+            onClick={() => stepZoom(0.15)}
+            className="rounded-md border border-slate-300 bg-white p-1.5 text-slate-700 active:bg-slate-100"
+          >
+            <ZoomIn size={15} />
+          </button>
+        </div>
+      </div>
+
+      <p className="text-center text-[11px] text-slate-500">
+        {mode === 'fit'
+          ? 'Fitted to screen · tap 100% or + to zoom in and edit cells directly.'
+          : 'Swipe to pan · tap any cell on the paper to edit · tap Fit to see full page.'}
+      </p>
+
+      {/* Scaled / Scrollable Paper Container */}
+      <div
+        ref={outerRef}
+        className="fit-paper-outer overflow-auto rounded-xl border border-slate-300 bg-slate-200/70 p-1"
+        style={{
+          height: mode === 'fit' && innerH ? `${Math.ceil(innerH * scale) + 16}px` : undefined,
+        }}
+      >
+        <div
+          style={{
+            width: `${Math.ceil(PAPER_W * scale)}px`,
+            height: innerH ? `${Math.ceil(innerH * scale)}px` : undefined,
+          }}
+        >
+          <div
+            ref={innerRef}
+            className="fit-paper-inner"
+            style={{
+              width: `${PAPER_W}px`,
+              transform: `scale(${scale})`,
+              transformOrigin: 'top left',
+            }}
+          >
+            {children}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
  * Clean, spacious, touch-friendly mobile workspace (<768px / Android APK).
- * Uses 3 focused tabs (NPD · Costing · Export) with large 44px inputs and
- * zero cramped tables, while staying 100% synced with the A4 printable sheets.
+ * Uses 4 focused tabs (NPD · Costing · Paper · Export) with large 44px inputs,
+ * plus fit-to-screen zoomable editable paper sheets.
  */
 export default function MobileCostingWorkspace({
   costing,
   r,
   dirty,
   isSaved,
+  tab,
+  onTab,
+  paperNode,
   hideProfit,
   setHideProfit,
   showItems,
@@ -62,7 +193,6 @@ export default function MobileCostingWorkspace({
   onOpenFormulas,
 }) {
   const { money, symbol, clients = [], descriptions = [], onAddDescription } = useApp();
-  const [tab, setTab] = useState('costing'); // 'npd' | 'costing' | 'export'
   const [matTab, setMatTab] = useState('carton'); // 'carton' | 'foam' | 'others'
   const [showRsc, setShowRsc] = useState(false);
   const [showTooling, setShowTooling] = useState(false);
@@ -194,16 +324,17 @@ export default function MobileCostingWorkspace({
         )}
       </div>
 
-      {/* 3-Tab Segmented Switcher */}
+      {/* 4-Tab Segmented Switcher */}
       <div
-        className="mb-4 grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-slate-200/70 p-1"
+        className="mb-4 grid grid-cols-4 gap-1 rounded-xl border border-slate-200 bg-slate-200/70 p-1"
         role="tablist"
         aria-label="Mobile workspace tabs"
       >
         {[
-          { id: 'npd', label: '1. NPD Form', icon: FileCheck2 },
-          { id: 'costing', label: '2. Costing', icon: Calculator },
-          { id: 'export', label: '3. Export', icon: Share2 },
+          { id: 'npd', label: 'NPD', icon: FileCheck2 },
+          { id: 'costing', label: 'Costing', icon: Calculator },
+          { id: 'paper', label: 'Paper', icon: FilePenLine },
+          { id: 'export', label: 'Export', icon: Share2 },
         ].map((t) => {
           const Icon = t.icon;
           const active = tab === t.id;
@@ -213,13 +344,13 @@ export default function MobileCostingWorkspace({
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setTab(t.id)}
-              className={`flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-extrabold transition-all ${
+              onClick={() => onTab(t.id)}
+              className={`flex flex-col items-center justify-center gap-0.5 rounded-lg py-2 text-[11px] font-extrabold transition-all sm:flex-row sm:gap-1.5 sm:text-xs ${
                 active ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-700 hover:bg-white/70'
               }`}
             >
               <Icon size={14} className={active ? 'text-amber-400' : 'text-slate-500'} />
-              {t.label}
+              <span>{t.label}</span>
             </button>
           );
         })}
@@ -524,7 +655,30 @@ export default function MobileCostingWorkspace({
               <span className="text-sm font-extrabold tabular-nums text-slate-900">{money(r.specMaterials)}</span>
             </div>
 
-            {/* Foam / Carton / Others pill selector */}
+            {/* Foam / Carton / Others checkboxes (check/uncheck freely!) */}
+            <div className="flex items-center justify-around rounded-lg border border-slate-200 bg-slate-50 px-2 py-2">
+              {[
+                { key: 'foam', label: 'Foam' },
+                { key: 'carton', label: 'Carton' },
+                { key: 'others', label: 'Others' },
+              ].map((t) => (
+                <label key={t.key} className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-800 select-none">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 accent-slate-900"
+                    checked={!!types[t.key]}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      patch({ materialTypes: { ...types, [t.key]: checked } });
+                      if (checked) setMatTab(t.key);
+                    }}
+                  />
+                  <span>{t.label}</span>
+                </label>
+              ))}
+            </div>
+
+            {/* Foam / Carton / Others editor tab selector */}
             <div className="grid grid-cols-3 gap-1.5">
               {[
                 { key: 'carton', label: 'Carton' },
@@ -534,17 +688,14 @@ export default function MobileCostingWorkspace({
                 <button
                   key={t.key}
                   type="button"
-                  onClick={() => {
-                    setMatTab(t.key);
-                    patch({ materialTypes: { ...types, [t.key]: true } });
-                  }}
+                  onClick={() => setMatTab(t.key)}
                   className={`rounded-lg border py-2 text-xs font-bold transition-colors ${
                     matTab === t.key
                       ? 'border-slate-900 bg-slate-900 text-white'
                       : 'border-slate-300 bg-white text-slate-700'
                   }`}
                 >
-                  {t.label} {types[t.key] ? '✓' : ''}
+                  {t.label}
                 </button>
               ))}
             </div>
@@ -976,9 +1127,21 @@ export default function MobileCostingWorkspace({
         </div>
       )}
 
-      {/* ==================== TAB 3: EXPORT & PRINT ==================== */}
+      {/* ==================== TAB 3: PAPER (FIT-TO-SCREEN + ZOOMABLE) ==================== */}
+      {tab === 'paper' && (
+        <MobileFitPaper>{paperNode}</MobileFitPaper>
+      )}
+
+      {/* ==================== TAB 4: EXPORT & PRINT ==================== */}
       {tab === 'export' && (
         <div className="space-y-4">
+          <button
+            type="button"
+            onClick={() => onTab('paper')}
+            className="btn btn-accent w-full !py-3 text-sm"
+          >
+            <FilePenLine size={17} /> Preview &amp; Edit Paper Before Saving
+          </button>
           <section className="card space-y-3 p-4">
             <h2 className="border-b border-slate-200 pb-2 text-xs font-extrabold uppercase tracking-wider text-slate-800">
               Choose What to Include

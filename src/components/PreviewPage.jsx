@@ -1029,6 +1029,7 @@ function ExcelFormulaSidePanel({ costing, r, symbol, formulas, onRollWidth, onOp
 export default function PreviewPage({ costing, dirty = false, isSaved = false, onChange, onSave, onNew, onOpenFormulas }) {
   const { settings, money, symbol, formulas } = useApp();
   const isDesktop = useMediaQuery('(min-width: 768px)');
+  const [mobileTab, setMobileTab] = useState('paper'); // 'npd' | 'costing' | 'paper' | 'export'
   const [hideProfit, setHideProfit] = useState(false);
   const [showItems, setShowItems] = useState(false);
   const [savingPdf, setSavingPdf] = useState(false);
@@ -1136,11 +1137,13 @@ export default function PreviewPage({ costing, dirty = false, isSaved = false, o
     }
   };
 
+  const showVisiblePaper = isDesktop || mobileTab === 'paper';
+
   const sheetsMarkup = (
     <div
       ref={sheetsRef}
-      className={isDesktop ? '' : 'fixed left-[-9999px] top-0 w-[820px] pointer-events-none'}
-      aria-hidden={!isDesktop || undefined}
+      className={showVisiblePaper ? '' : 'fixed left-[-9999px] top-0 w-[820px] pointer-events-none'}
+      aria-hidden={!showVisiblePaper || undefined}
     >
       {!hideProfit ? (
         <>
@@ -1323,6 +1326,9 @@ export default function PreviewPage({ costing, dirty = false, isSaved = false, o
           r={r}
           dirty={dirty}
           isSaved={isSaved}
+          tab={mobileTab}
+          onTab={setMobileTab}
+          paperNode={mobileTab === 'paper' ? sheetsMarkup : null}
           hideProfit={hideProfit}
           setHideProfit={setHideProfit}
           showItems={showItems}
@@ -1337,7 +1343,7 @@ export default function PreviewPage({ costing, dirty = false, isSaved = false, o
           onExportCsv={handleExportCsv}
           onOpenFormulas={onOpenFormulas}
         />
-        {sheetsMarkup}
+        {mobileTab !== 'paper' && sheetsMarkup}
       </>
     );
   }
