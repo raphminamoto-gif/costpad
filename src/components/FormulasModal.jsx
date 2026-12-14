@@ -6,11 +6,12 @@ import { CONSTANT_DEFS, DEFAULT_CONSTANTS, DEFAULT_EXPRS, FORMULA_DEFS, resolveF
 /** Example inputs (taken from your workbook) so every formula can be tried live. */
 const MM = 25.4;
 const SAMPLES = {
+  cartonRollW: { W_mm: 725, W_in: 725 / MM },
   cartonPrice: { W_mm: 725, L_mm: 2016, W_in: 725 / MM, L_in: 2016 / MM, roll: 30, price: 3.54, outs: 1 },
   foamPrice: { price: 12, outs: 2 },
   othersPrice: { price: 100, outs: 4 },
-  safetyFactor: { cartonMatl: 58.5354, totalMatl: 58.5354, safetyPct: 3 },
-  othersCost: { cartonMatl: 58.5354, totalMatl: 58.5354, othersPct: 7 },
+  safetyFactor: { cartonMatl: 58.5354, totalMatl: 58.5354, safetyPct: 12 },
+  othersCost: { cartonMatl: 58.5354, totalMatl: 58.5354, othersPct: 12 },
   tpProfit: { tp: 210, bc: 66.369 },
   tpTax: { tp: 210, bc: 66.369, profit: 143.631 },
   tpNewBc: { tp: 210, bc: 66.369, profit: 143.631, tax: 43.089 },
@@ -21,11 +22,12 @@ const SAMPLES = {
   rscMultiOut: { sheetW: 725, outs: 2 },
 };
 const EXPECTED = {
+  cartonRollW: 30,
   cartonPrice: 58.5354,
   foamPrice: 24,
   othersPrice: 25,
-  safetyFactor: 1.756,
-  othersCost: 4.0975,
+  safetyFactor: 7.0243,
+  othersCost: 7.0243,
   tpProfit: 143.631,
   tpTax: 43.089,
   tpNewBc: 109.458,

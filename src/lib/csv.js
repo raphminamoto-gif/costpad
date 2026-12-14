@@ -60,7 +60,7 @@ export function buildCsv(costing, { hideProfit = false, showItems = true, curren
   if (showItems && costing.materialSpecs) {
     const specRows = [];
     const pushSpec = (group, label, val) => {
-      if (String(val ?? '').trim() !== '' && toNum(val) !== 0 || (typeof val === 'string' && val.trim() !== '')) {
+      if (String(val ?? '').trim() !== '') {
         specRows.push([group, label, val]);
       }
     };
@@ -73,7 +73,7 @@ export function buildCsv(costing, { hideProfit = false, showItems = true, curren
       pushSpec('Foam', 'Supplier', foam.supplier);
       pushSpec('Foam', '# of Outs', foam.outs);
       pushSpec('Foam', 'Prod. Dim.', foam.prodDim);
-      if (toNum(foam.matlPrice) > 0) pushSpec('Foam', 'Material Price', num(toNum(foam.matlPrice)));
+      if (r.foamMatlPrice > 0) pushSpec('Foam', 'Material Price', num(r.foamMatlPrice));
     }
     if (carton) {
       pushSpec('Carton', 'Flute Type', carton.fluteType);
@@ -85,7 +85,7 @@ export function buildCsv(costing, { hideProfit = false, showItems = true, curren
       pushSpec('Carton', 'Supplier', carton.supplier);
       pushSpec('Carton', '# of Outs', carton.outs);
       pushSpec('Carton', 'Prod. Dim.', carton.prodDim);
-      if (toNum(carton.matlPrice) > 0) pushSpec('Carton', 'Material Price', num(toNum(carton.matlPrice)));
+      if (r.cartonMatlPrice > 0) pushSpec('Carton', 'Material Price', num(r.cartonMatlPrice));
     }
     if (others) {
       pushSpec('Others', 'Material Type', others.type);
@@ -95,7 +95,7 @@ export function buildCsv(costing, { hideProfit = false, showItems = true, curren
       pushSpec('Others', 'Supplier', others.supplier);
       pushSpec('Others', '# of Outs', others.outs);
       pushSpec('Others', 'Prod. Dim.', others.prodDim);
-      if (toNum(others.matlPrice) > 0) pushSpec('Others', 'Material Price', num(toNum(others.matlPrice)));
+      if (r.othersMatlPrice > 0) pushSpec('Others', 'Material Price', num(r.othersMatlPrice));
     }
     if (specRows.length > 0) {
       add('MATERIAL SPECIFICATIONS', '', '', '', '', '');
@@ -166,9 +166,9 @@ export function buildCsv(costing, { hideProfit = false, showItems = true, curren
     const os = costing.othersSpec ?? {};
     const ohItems = [];
     if (toNum(os.bladeMold) > 0) ohItems.push({ name: 'Blade / Mold', subtotal: round2(toNum(os.bladeMold)) });
-    if (toNum(os.overhead) > 0) ohItems.push({ name: os.overheadFreq ? `Overhead (${os.overheadFreq})` : 'Overhead', subtotal: round2(toNum(os.overhead)) });
+    if (r.overheadSpecResolved > 0) ohItems.push({ name: os.overheadFreq ? `Overhead (${os.overheadFreq})` : 'Overhead', subtotal: r.overheadSpecResolved });
     if (r.safetyFactor > 0) ohItems.push({ name: `${r.safetyFactorPct}% Safety Factor`, subtotal: r.safetyFactor });
-    if (toNum(os.othersCost) > 0) ohItems.push({ name: 'Others', subtotal: round2(toNum(os.othersCost)) });
+    if (r.othersCostResolved > 0) ohItems.push({ name: `Others (${r.othersPct}%)`, subtotal: r.othersCostResolved });
     (costing.overhead ?? [])
       .filter((x) => !isBlankRow(x))
       .forEach((x) => ohItems.push({ name: x.name, subtotal: round2(toNum(x.cost)) }));

@@ -3,7 +3,6 @@ import { CheckCircle2 } from 'lucide-react';
 import { repository } from './data/repository.js';
 import { AppProvider } from './context/AppContext.jsx';
 import Header from './components/Header.jsx';
-import CostingEditor from './components/CostingEditor.jsx';
 import SavedCostings from './components/SavedCostings.jsx';
 import PreviewPage from './components/PreviewPage.jsx';
 import ItemLibraryDrawer from './components/ItemLibraryDrawer.jsx';
@@ -11,8 +10,6 @@ import ClientDirectoryDrawer from './components/ClientDirectoryDrawer.jsx';
 import SettingsModal from './components/SettingsModal.jsx';
 import FormulasModal from './components/FormulasModal.jsx';
 import { DEFAULT_SETTINGS, duplicateCosting, newCosting, uid } from './lib/factories.js';
-import { downloadCsv } from './lib/csv.js';
-import { downloadExcel } from './lib/excel.js';
 import { resolveFormulas } from './lib/formulaDefs.js';
 
 const snapshot = (c) => JSON.stringify(c);
@@ -24,9 +21,7 @@ export default function App() {
   const [clients, setClients] = useState([]);
   const [descriptions, setDescriptions] = useState([]);
   const [costings, setCostings] = useState([]);
-  const [view, setView] = useState('editor'); // 'editor' | 'saved' | 'preview'
-  const [previewFrom, setPreviewFrom] = useState('editor');
-  const [previewTarget, setPreviewTarget] = useState(null);
+  const [view, setView] = useState('paper'); // 'paper' | 'saved'
   const [draft, setDraft] = useState(() => newCosting(DEFAULT_SETTINGS));
   const [baseline, setBaseline] = useState(() => snapshot(draft));
   const [libraryOpen, setLibraryOpen] = useState(false);
@@ -78,18 +73,18 @@ export default function App() {
 
   const confirmDiscard = () => !dirty || window.confirm('You have unsaved changes. Discard them?');
 
-  const loadIntoEditor = (costing) => {
+  const loadIntoPaper = (costing) => {
     const copy = structuredClone(costing);
     setDraft(copy);
     setBaseline(snapshot(copy));
-    setView('editor');
+    setView('paper');
     window.scrollTo({ top: 0 });
   };
 
   // ---- costing actions ----
   const handleNew = () => {
     if (!confirmDiscard()) return;
-    loadIntoEditor(newCosting(settings));
+    loadIntoPaper(newCosting(settings));
   };
 
   const handleSave = async () => {
@@ -107,16 +102,16 @@ export default function App() {
 
   const handleOpen = (c) => {
     if (c.id !== draft.id && !confirmDiscard()) return;
-    loadIntoEditor(c);
+    loadIntoPaper(c);
   };
 
   const handleDuplicate = async (c) => {
-    if (c.id === draft.id && dirty) c = draft; // duplicate what is on screen
+    if (c.id === draft.id && dirty) c = draft;
     else if (c.id !== draft.id && !confirmDiscard()) return;
     const copy = duplicateCosting(c);
     await repository.costings.save(copy);
     setCostings((list) => [copy, ...list]);
-    loadIntoEditor(copy);
+    loadIntoPaper(copy);
     notify('Duplicated — editing the copy');
   };
 
@@ -130,54 +125,6 @@ export default function App() {
       setBaseline(snapshot(fresh));
     }
     notify('Costing deleted');
-  };
-
-  const openPreview = (costing, from) => {
-    setPreviewTarget(from === 'editor' ? costing : structuredClone(costing));
-    setPreviewFrom(from);
-    setView('preview');
-    window.scrollTo({ top: 0 });
-  };
-
-  const handleUpdatePreview = (updater) => {
-    if (previewFrom === 'editor') {
-      setDraft((prev) => {
-        const next = typeof updater === 'function' ? updater(prev) : { ...prev, ...updater };
-        setPreviewTarget(next);
-        return next;
-      });
-      return;
-    }
-    setPreviewTarget((prev) => {
-      if (!prev) return prev;
-      const next = typeof updater === 'function' ? updater(prev) : { ...prev, ...updater };
-      setCostings((list) => list.map((c) => (c.id === next.id ? next : c)));
-      if (next.id === draft.id) setDraft(next);
-      return next;
-    });
-  };
-
-  const activePreview = previewFrom === 'editor' ? draft : previewTarget;
-
-  const handleSavePreview = async () => {
-    if (!activePreview) return;
-    const toSave = {
-      ...activePreview,
-      title: activePreview.title.trim() || 'Untitled costing',
-      updatedAt: new Date().toISOString(),
-    };
-    await repository.costings.save(toSave);
-    setCostings((list) =>
-      list.some((c) => c.id === toSave.id)
-        ? list.map((c) => (c.id === toSave.id ? toSave : c))
-        : [toSave, ...list],
-    );
-    setPreviewTarget(toSave);
-    if (toSave.id === draft.id) {
-      setDraft(toSave);
-      setBaseline(snapshot(toSave));
-    }
-    notify('Costing saved');
   };
 
   // ---- library actions ----
@@ -228,31 +175,6 @@ export default function App() {
     [descriptions, saveDescription, notify],
   );
 
-  const saveDraftClientToDirectory = (d) => {
-    const companyName = String(d.client ?? '').trim();
-    if (!companyName) return;
-    const existing = clients.find((c) => c.companyName.toLowerCase() === companyName.toLowerCase());
-    saveClient({
-      id: existing?.id ?? uid(),
-      companyName,
-      contactPerson: d.npd?.contactPerson || existing?.contactPerson || '',
-      email: d.npd?.email || existing?.email || '',
-      location: d.location || existing?.location || '',
-      businessType: d.npd?.businessType || existing?.businessType || '',
-      taxStatus: d.npd?.taxStatus || existing?.taxStatus || '',
-    });
-    notify(existing ? `Updated “${companyName}” in Client Directory` : `Saved “${companyName}” to Client Directory`);
-  };
-
-  /** Bookmark button on a row: add to library, or update an item with the same name. */
-  const saveRowToLibrary = (category, row) => {
-    const name = String(row.name).trim();
-    if (!name) return;
-    const existing = library.find((i) => i.category === category && i.name.toLowerCase() === name.toLowerCase());
-    saveLibraryItem({ id: existing?.id ?? uid(), category, name, unit: row.unit || 'pcs', unitCost: Number(row.unitCost) || 0 });
-    notify(existing ? `Updated “${name}” in Item Library` : `Saved “${name}” to Item Library`);
-  };
-
   const saveSettings = async (s) => {
     await repository.settings.save(s);
     setSettings(s);
@@ -287,29 +209,21 @@ export default function App() {
         view={view}
         onView={goView}
         savedCount={costings.length}
-        onOpenPaper={() => openPreview(draft, 'editor')}
         onOpenLibrary={() => setLibraryOpen(true)}
         onOpenClients={() => setClientsOpen(true)}
         onOpenFormulas={() => setFormulasOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
-      {view === 'editor' && (
-        <CostingEditor
-          draft={draft}
-          setDraft={setDraft}
+      {view === 'paper' && (
+        <PreviewPage
+          costing={draft}
           dirty={dirty}
           isSaved={isSaved}
+          onChange={setDraft}
           onSave={handleSave}
           onNew={handleNew}
-          onPreview={() => openPreview(draft, 'editor')}
-          onExportExcel={() => downloadExcel(draft, { settings, formulas: resolveFormulas(settings.formulas) })}
-          onExportCsv={() => downloadCsv(draft, { currency: settings.currency, formulas: resolveFormulas(settings.formulas) })}
-          onOpenLibrary={() => setLibraryOpen(true)}
-          onOpenClients={() => setClientsOpen(true)}
           onOpenFormulas={() => setFormulasOpen(true)}
-          onSaveToLibrary={saveRowToLibrary}
-          onSaveClientToDirectory={saveDraftClientToDirectory}
         />
       )}
       {view === 'saved' && (
@@ -317,18 +231,9 @@ export default function App() {
           costings={costings}
           onNew={handleNew}
           onOpen={handleOpen}
-          onPreview={(c) => openPreview(c, 'saved')}
+          onPreview={handleOpen}
           onDuplicate={handleDuplicate}
           onDelete={handleDelete}
-        />
-      )}
-      {view === 'preview' && activePreview && (
-        <PreviewPage
-          costing={activePreview}
-          onChange={handleUpdatePreview}
-          onSave={handleSavePreview}
-          onOpenFormulas={() => setFormulasOpen(true)}
-          onBack={() => setView(previewFrom)}
         />
       )}
 

@@ -61,9 +61,9 @@ export const FORMULA_DEFS = [
     key: 'safetyFactor',
     group: 'Others block',
     label: 'Safety factor',
-    excel: 'L22 = G17 × 0.03',
+    excel: 'L22 = G17 × 0.12',
     vars: ['cartonMatl', 'totalMatl', 'safetyPct'],
-    varHelp: 'safetyPct is the % typed in the Safety Factor % box (default 3)',
+    varHelp: 'safetyPct is the % typed in the Safety Factor % box (default 12)',
     default: 'cartonMatl * safetyPct / 100',
   },
   {

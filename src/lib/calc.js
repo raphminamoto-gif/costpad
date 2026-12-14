@@ -177,8 +177,8 @@ export function computeCosting(costing, formulas) {
         specRaw > 0),
   );
 
-  // Safety factor: Excel L22 = G17 × 3%   (formula editable)
-  const safetyFactorPct = hasValue(os.safetyFactorPct) ? Math.max(0, toNum(os.safetyFactorPct)) : 3;
+  // Safety factor: Excel L22 = G17 × 12%   (formula editable)
+  const safetyFactorPct = hasValue(os.safetyFactorPct) ? Math.max(0, toNum(os.safetyFactorPct)) : 12;
   const safetyAuto =
     cartonRaw > 0 || specRaw > 0
       ? run('safetyFactor', { cartonMatl: cartonRaw, totalMatl: specRaw, safetyPct: safetyFactorPct })

@@ -263,11 +263,13 @@ test('workbook formulas: Carton W×L/sqft, Foam × outs, Others ÷ outs, 3% safe
   assert.equal(a2.cartonMatlPrice, 167.24);
   assert.equal(a3.cartonRollIn, 37);
 
-  // Default Others = 12% of SUM(Foam + Carton + Others): 47.24 × 0.12 = 5.67
+  // Default Safety Factor & Others = 12%: 47.24 × 0.12 = 5.67
   const o12 = computeCosting({
     materialSpecs: { carton: { matlPrice: 47.24 } },
-    othersSpec: { othersPct: '' },
+    othersSpec: { safetyFactorPct: '', othersPct: '' },
   });
+  assert.equal(o12.safetyFactorPct, 12);
+  assert.equal(o12.safetyFactor, 5.67);
   assert.equal(o12.othersPct, 12);
   assert.equal(o12.othersCostResolved, 5.67);
 

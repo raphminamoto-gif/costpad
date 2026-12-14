@@ -346,7 +346,7 @@ export function OthersSpecCard({ othersSpec, safetyFactor, othersResolved, overh
             min={0}
             step="any"
             className="input input-num !py-1.5"
-            value={othersSpec.safetyFactorPct ?? 3}
+            value={othersSpec.safetyFactorPct ?? 12}
             onChange={(e) => patch({ safetyFactorPct: e.target.value, safetyFactorManual: '' })}
           />
         </div>

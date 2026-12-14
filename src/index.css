@@ -33,6 +33,17 @@ body { @apply bg-slate-100 text-slate-900 antialiased; font-family: var(--font-s
     @apply min-w-0 w-full bg-transparent px-0.5 py-0 text-inherit outline-none rounded-sm
       hover:bg-amber-50/90 focus:bg-amber-100/80 focus:ring-1 focus:ring-amber-500/70;
   }
+
+  /* Smooth horizontal panning for A4 paper sheets on narrow phone screens */
+  .paper-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Prevent iOS Safari auto-zoom on mobile form inputs outside the scaled paper */
+@media (max-width: 640px) {
+  .input { font-size: 16px; }
 }
 
 @media print {
@@ -53,9 +64,13 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
   /* 4px inset prevents Chrome from clipping the 0.5px outer bleed of 1px border-collapse right borders */
   .print-sheet {
     width: 100% !important;
+    min-width: 0 !important;
     max-width: 100% !important;
     box-sizing: border-box !important;
     padding: 2px 4px !important;
+  }
+  .paper-scroll {
+    overflow: visible !important;
   }
   [data-testid="print-sheet"] table.border-collapse {
     border-right: 1px solid #0f172a !important;
@@ -67,10 +82,12 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 .pdf-exporting .print\:hidden { display: none !important; }
 .pdf-exporting .print\:block { display: block !important; }
 .pdf-exporting .print\:inline { display: inline !important; }
+.pdf-exporting .paper-scroll { overflow: visible !important; }
 .pdf-exporting .print-sheet {
   border: 0 !important;
   box-shadow: none !important;
   border-radius: 0 !important;
+  min-width: 0 !important;
   padding: 4px 6px !important;
   background: #fff !important;
 }

@@ -1,15 +1,25 @@
 import { useMemo, useState } from 'react';
-import { Copy, Eye, FilePlus2, Pencil, Search, Trash2 } from 'lucide-react';
+import { Copy, FilePlus2, Pencil, Search, Trash2 } from 'lucide-react';
 import { computeCosting } from '../lib/calc.js';
 import { fmtDate, fmtQty } from '../lib/format.js';
 import { useApp } from '../context/AppContext.jsx';
 
 const haystack = (c) =>
-  [c.title, c.client, c.notes, ...c.materials.map((m) => m.name), ...c.labor.map((l) => l.name)]
+  [
+    c.title,
+    c.client,
+    c.rfqNo,
+    c.partNumber,
+    c.location,
+    c.notes,
+    ...(c.materials ?? []).map((m) => m.name),
+    ...(c.labor ?? []).map((l) => l.name),
+  ]
+    .filter(Boolean)
     .join(' ')
     .toLowerCase();
 
-export default function SavedCostings({ costings, onOpen, onPreview, onDuplicate, onDelete, onNew }) {
+export default function SavedCostings({ costings, onOpen, onDuplicate, onDelete, onNew }) {
   const { money, formulas } = useApp();
   const [query, setQuery] = useState('');
 
@@ -74,8 +84,7 @@ export default function SavedCostings({ costings, onOpen, onPreview, onDuplicate
                 </div>
               </dl>
               <div className="mt-auto flex flex-wrap gap-1.5">
-                <button className="btn btn-primary btn-sm" onClick={() => onOpen(c)}><Pencil size={14} /> Edit</button>
-                <button className="btn btn-outline btn-sm" onClick={() => onPreview(c)}><Eye size={14} /> View</button>
+                <button className="btn btn-primary btn-sm" onClick={() => onOpen(c)}><Pencil size={14} /> Open</button>
                 <button className="btn btn-outline btn-sm" onClick={() => onDuplicate(c)} title="Duplicate / use as template"><Copy size={14} /> Duplicate</button>
                 <button className="btn btn-danger btn-sm ml-auto" onClick={() => onDelete(c)} aria-label={`Delete ${c.title}`}><Trash2 size={14} /></button>
               </div>

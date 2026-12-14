@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { ArrowLeft, FileDown, FileSpreadsheet, FileText, Plus, Printer, Save, Sigma } from 'lucide-react';
+import { ChevronDown, FileDown, FilePlus2, FileSpreadsheet, FileText, MoveHorizontal, Plus, Printer, Receipt, Ruler, Save, Scissors, Sigma, SlidersHorizontal } from 'lucide-react';
 import { computeCosting, lineTotal, toNum } from '../lib/calc.js';
 import { fmtDate, fmtNumber2, fmtPercent, fmtQty } from '../lib/format.js';
 import { isBlankRow, newConsumableRow, newLaborRow } from '../lib/factories.js';
@@ -11,6 +11,8 @@ import NumberField from './NumberField.jsx';
 import NpdFormSheet from './NpdFormSheet.jsx';
 import BlankDateInput from './BlankDateInput.jsx';
 import { ClientAutocomplete, ComboInput } from './ClientAutocomplete.jsx';
+import { RscBoardCard, ToolingCard } from './BreakdownSpecs.jsx';
+import SummaryPanel from './SummaryPanel.jsx';
 import { defaultNpdForm } from '../lib/factories.js';
 import { TRUCKING_RATES } from '../data/seed.js';
 import logoUrl from '../assets/logo.png';
@@ -34,24 +36,6 @@ const SumRow = ({ label, total, unit, bold, line, neg }) => (
 );
 
 const toFixed2Str = (n) => (n ? Number(n).toFixed(2) : '');
-
-const fmtLongDate = (val) => {
-  if (!val) return '';
-  const d = /^\d{4}-\d{2}-\d{2}$/.test(val) ? new Date(`${val}T00:00:00`) : new Date(val);
-  return Number.isNaN(d.getTime())
-    ? val
-    : d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: '2-digit' });
-};
-
-const toDateInput = (val) => {
-  if (!val) return '';
-  if (/^\d{4}-\d{2}-\d{2}$/.test(val)) return val;
-  const d = new Date(val);
-  if (Number.isNaN(d.getTime())) return '';
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${d.getFullYear()}-${m}-${day}`;
-};
 
 const PesoCell = ({ value, symbol, showDash = false, bold = false }) => {
   const n = toNum(value);
@@ -218,9 +202,10 @@ function BreakdownFormSheet({ costing, r, settings, symbol, onChange }) {
   };
 
   return (
+    <div className="paper-scroll -mx-3 px-3 sm:mx-0 sm:px-0 print:mx-0 print:px-0">
     <article
       style={scaleStyle}
-      className="print-sheet rounded-xl border border-slate-200 bg-white p-5 text-slate-900 shadow-sm sm:p-7 print:rounded-none print:border-0 print:p-0 print:shadow-none"
+      className="print-sheet min-w-[780px] rounded-xl border border-slate-200 bg-white p-5 text-slate-900 shadow-sm sm:min-w-0 sm:p-7 print:min-w-0 print:rounded-none print:border-0 print:p-0 print:shadow-none"
       data-testid="print-sheet"
     >
       {/* Top Banner */}
@@ -323,10 +308,12 @@ function BreakdownFormSheet({ costing, r, settings, symbol, onChange }) {
             </td>
             <td className={`${cell} font-bold`}>MOQ</td>
             <td className={`${cell}`}>
-              <InlineInput
-                ariaLabel="MOQ"
-                type="number"
-                className="text-right tabular-nums"
+              <span className="hidden text-right tabular-nums print:block">
+                {toNum(costing.batchSize) > 0 ? fmtQty(toNum(costing.batchSize)) : ''}
+              </span>
+              <NumberField
+                aria-label="MOQ"
+                className="sheet-input text-right tabular-nums print:hidden"
                 value={costing.batchSize ?? ''}
                 onChange={(v) => patch({ batchSize: v })}
               />
@@ -609,11 +596,11 @@ function BreakdownFormSheet({ costing, r, settings, symbol, onChange }) {
             <tr>
               <td className={`${cell} h-5 border-l-0`}>
                 <span className="inline-flex items-center gap-0.5">
-                  <span className="hidden print:inline">{os.safetyFactorPct ?? 3}</span>
+                  <span className="hidden print:inline">{os.safetyFactorPct ?? 12}</span>
                   <NumberField
                     aria-label="Safety factor percent"
                     className="sheet-input w-7 text-right tabular-nums print:hidden"
-                    value={os.safetyFactorPct ?? 3}
+                    value={os.safetyFactorPct ?? 12}
                     onChange={(v) => patchOthers({ safetyFactorPct: v, safetyFactorManual: '' })}
                   />
                   <span>% safety factor :</span>
@@ -728,9 +715,12 @@ function BreakdownFormSheet({ costing, r, settings, symbol, onChange }) {
             <td className={`${cell} h-9 font-bold`}>MARGIN</td>
             <td className={`${cell} text-center font-bold tabular-nums`}>
               <div className="flex items-center justify-center">
+                <span className="hidden print:inline">
+                  {costing.pricing?.mode === 'margin' ? costing.pricing.value : Number(r.effectiveMargin.toFixed(2))}
+                </span>
                 <NumberField
                   aria-label="Margin percent"
-                  className="sheet-input w-12 text-right font-bold tabular-nums"
+                  className="sheet-input w-12 text-right font-bold tabular-nums print:hidden"
                   value={costing.pricing?.mode === 'margin' ? costing.pricing.value : Number(r.effectiveMargin.toFixed(2))}
                   onChange={(v) => patch({ pricing: { ...costing.pricing, mode: 'margin', value: v } })}
                 />
@@ -855,6 +845,7 @@ function BreakdownFormSheet({ costing, r, settings, symbol, onChange }) {
         </div>
       )}
     </article>
+    </div>
   );
 }
 
@@ -1032,13 +1023,43 @@ function ExcelFormulaSidePanel({ costing, r, symbol, formulas, onRollWidth, onOp
   );
 }
 
-export default function PreviewPage({ costing, onChange, onSave, onOpenFormulas, onBack }) {
+export default function PreviewPage({ costing, dirty = false, isSaved = false, onChange, onSave, onNew, onOpenFormulas }) {
   const { settings, money, symbol, formulas } = useApp();
   const [hideProfit, setHideProfit] = useState(false);
   const [showItems, setShowItems] = useState(false);
   const [savingPdf, setSavingPdf] = useState(false);
+  const [openTool, setOpenTool] = useState(null); // null | 'rsc' | 'tooling' | 'summary'
+  const [mobileOptsOpen, setMobileOptsOpen] = useState(false);
   const sheetsRef = useRef(null);
   const r = useMemo(() => computeCosting(costing, formulas), [costing, formulas]);
+
+  const applyBoard = ({ W, L, outs }) => {
+    const b = costing.rscBox ?? {};
+    const dims = [b.L, b.W, b.H].filter((x) => x !== '' && x !== undefined).join(' x ');
+    onChange?.((d) => ({
+      ...d,
+      materialTypes: { ...d.materialTypes, carton: true },
+      materialSpecs: {
+        ...d.materialSpecs,
+        carton: {
+          ...d.materialSpecs.carton,
+          matlSizeW: String(W),
+          matlSizeL: String(L),
+          outs: String(outs),
+          prodDim: dims || d.materialSpecs.carton.prodDim,
+          matlPrice: '',
+        },
+      },
+    }));
+  };
+
+  const toolingOps = {
+    rows: costing.toolingRows ?? [],
+    onChange: (id, p) =>
+      onChange?.((d) => ({ ...d, toolingRows: (d.toolingRows ?? []).map((x) => (x.id === id ? { ...x, ...p } : x)) })),
+    onAdd: (row) => onChange?.((d) => ({ ...d, toolingRows: [...(d.toolingRows ?? []), row] })),
+    onRemove: (id) => onChange?.((d) => ({ ...d, toolingRows: (d.toolingRows ?? []).filter((x) => x.id !== id) })),
+  };
 
   const opts = costing.printOptions ?? { scale: 100, showSuggestedMargin: true, showDocControl: true, showSignatories: true };
   const patchOpts = (p) =>
@@ -1083,20 +1104,34 @@ export default function PreviewPage({ costing, onChange, onSave, onOpenFormulas,
   };
 
   return (
-    <div className="mx-auto max-w-[78rem] px-3 pb-10 pt-4 sm:px-6 print:max-w-none print:p-0">
+    <div className="mx-auto max-w-[78rem] px-3 pb-24 pt-4 sm:px-6 lg:pb-10 print:max-w-none print:p-0">
       <div className="no-print mb-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <button className="btn btn-ghost" onClick={onBack}><ArrowLeft size={16} /> Back to Form Editor</button>
+          <div className="flex items-center gap-2">
+            <h1 className="text-lg font-extrabold tracking-tight sm:text-xl">
+              {isSaved ? 'Edit costing' : 'New costing'}
+            </h1>
+            {dirty && (
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">
+                Unsaved changes
+              </span>
+            )}
+          </div>
           <div className="flex flex-wrap gap-2">
+            {onNew && (
+              <button className="btn btn-ghost" onClick={onNew}>
+                <FilePlus2 size={16} /> New
+              </button>
+            )}
             {onSave && (
-              <button className="btn btn-outline" onClick={onSave}>
-                <Save size={16} /> Save edits
+              <button className="btn btn-primary" onClick={onSave} data-testid="save-btn">
+                <Save size={16} /> Save
               </button>
             )}
             <button
               className="btn btn-outline"
               onClick={() => downloadExcel(costing, { settings, hideProfit, formulas })}
-              title="Download formatted Excel file (pre-sized, ready to print)"
+              title="Download formatted Excel file (pre-sized, live formulas)"
             >
               <FileSpreadsheet size={16} className="text-emerald-700" /> Excel (.xlsx)
             </button>
@@ -1113,7 +1148,7 @@ export default function PreviewPage({ costing, onChange, onSave, onOpenFormulas,
               <FileText size={16} className="text-rose-700" /> {savingPdf ? 'Saving PDF…' : 'Save as PDF'}
             </button>
             <button
-              className="btn btn-primary"
+              className="btn btn-outline"
               onClick={() => window.print()}
               disabled={!hasVisibleSheet}
               data-testid="print-btn"
@@ -1217,8 +1252,20 @@ export default function PreviewPage({ costing, onChange, onSave, onOpenFormulas,
             )}
           </div>
 
-          {/* Granular Section Checkboxes */}
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          {/* Granular Section Checkboxes (collapsible on mobile phones) */}
+          <div className="sm:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileOptsOpen((o) => !o)}
+              className="flex w-full items-center justify-between rounded-md bg-slate-100 px-2.5 py-1.5 text-xs font-bold text-slate-700"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <SlidersHorizontal size={13} /> Customize sections &amp; print options
+              </span>
+              <ChevronDown size={14} className={`transition-transform ${mobileOptsOpen ? 'rotate-180' : ''}`} />
+            </button>
+          </div>
+          <div className={`${mobileOptsOpen ? 'flex' : 'hidden'} flex-wrap items-center gap-x-5 gap-y-2 sm:flex`}>
             {!hideProfit && (
               <>
                 <Toggle
@@ -1281,9 +1328,63 @@ export default function PreviewPage({ costing, onChange, onSave, onOpenFormulas,
         </div>
 
         {!hideProfit && (
-          <p className="text-xs text-slate-500">
-            Tip: click any field on the sheet below to edit it. Number cells also accept formulas, e.g. type <code>=105/300</code> and press Tab.
-          </p>
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Quick calculators:</span>
+                {[
+                  { id: 'rsc', label: 'RSC Box → Board Size', icon: Ruler },
+                  { id: 'tooling', label: 'Tooling (Die-cut Blade)', icon: Scissors },
+                  { id: 'summary', label: 'Pricing & Profit Summary', icon: Receipt },
+                ].map((t) => {
+                  const Icon = t.icon;
+                  const active = openTool === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setOpenTool(active ? null : t.id)}
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                        active
+                          ? 'border-amber-500 bg-amber-100 text-slate-900'
+                          : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <Icon size={13} className="text-amber-600" /> {t.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-slate-500">
+                Click any cell on the paper to edit · number cells accept <code>=105/300</code>
+              </p>
+            </div>
+
+            {openTool === 'rsc' && (
+              <RscBoardCard
+                box={costing.rscBox ?? { L: '', W: '', H: '' }}
+                specs={costing.materialSpecs}
+                onBox={(rscBox) => onChange?.((d) => ({ ...d, rscBox }))}
+                onApply={applyBoard}
+              />
+            )}
+            {openTool === 'tooling' && <ToolingCard r={r} {...toolingOps} />}
+            {openTool === 'summary' && (
+              <div className="card max-w-md p-4">
+                <SummaryPanel
+                  r={r}
+                  pricing={costing.pricing}
+                  onPricing={(p) => onChange?.((d) => ({ ...d, pricing: { ...d.pricing, ...p } }))}
+                  batchSize={costing.batchSize}
+                />
+              </div>
+            )}
+
+            <div className="flex items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-900 sm:hidden">
+              <MoveHorizontal size={14} className="shrink-0 text-amber-700" />
+              <span>Swipe left/right on the paper to view &amp; tap any cell to edit.</span>
+            </div>
+          </div>
         )}
       </div>
 
@@ -1458,6 +1559,42 @@ export default function PreviewPage({ costing, onChange, onSave, onOpenFormulas,
           </footer>
         </article>
       )}
+      </div>
+
+      {/* Sticky Mobile Bottom Bar: live cost + quick Save & PDF on phones */}
+      <div
+        className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-slate-300 bg-white/95 px-3 py-2 shadow-[0_-6px_20px_rgba(15,23,42,0.14)] backdrop-blur lg:hidden"
+        style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
+      >
+        <div className="mx-auto flex max-w-xl items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="min-w-0">
+              <div className="text-[10px] font-bold uppercase text-slate-500">Based Cost</div>
+              <div className="truncate text-sm font-extrabold tabular-nums text-slate-900">{money(r.totalCost)}</div>
+            </div>
+            <div className="min-w-0">
+              <div className="text-[10px] font-bold uppercase text-slate-500">Quoted</div>
+              <div className="truncate text-sm font-extrabold tabular-nums text-amber-700">
+                {money(String(costing.quotedPrice ?? '').trim() !== '' ? toNum(costing.quotedPrice) : r.netPrice)}
+              </div>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={handleSavePdf}
+              disabled={!hasVisibleSheet || savingPdf}
+            >
+              <FileText size={14} className="text-rose-700" /> {savingPdf ? '…' : 'PDF'}
+            </button>
+            {onSave && (
+              <button type="button" className="btn btn-primary btn-sm" onClick={onSave}>
+                <Save size={14} /> Save
+              </button>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

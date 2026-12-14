@@ -286,19 +286,19 @@ export async function downloadExcel(costing, { settings, hideProfit = false, for
     const specRows = [
       ['1. FOAM TYPE', specs.foam?.type || '', '1. FLUTE TYPE', specs.carton?.fluteType || '', null, '1. Material Type', specs.others?.type || '', false],
       ['2. DENSITY:', specs.foam?.density || '', '2. PAPER COMB.', specs.carton?.paperComb || '', null, '2. Total Volume', specs.others?.totalVolume || '', false],
-      ['3. MATL SIZE:', specs.foam?.matlSize || '', '3. MATL SIZE:', toNum(specs.carton?.matlSizeW) || '', toNum(specs.carton?.matlSizeL) || '', '3. Material Size', specs.others?.matlSize || '', 'size'],
-      ['4. BUYING PRICE:', toNum(specs.foam?.buyingPrice) || '', '4. BUYING PRICE:', toNum(specs.carton?.buyingPrice) || '', null, '4. Buying Price', toNum(specs.others?.buyingPrice) || '', 'money'],
+      ['3. MATL SIZE:', specs.foam?.matlSize || '', '3. MATL SIZE:', toNum(specs.carton?.matlSizeW) || null, toNum(specs.carton?.matlSizeL) || null, '3. Material Size', specs.others?.matlSize || '', 'size'],
+      ['4. BUYING PRICE:', toNum(specs.foam?.buyingPrice) || null, '4. BUYING PRICE:', toNum(specs.carton?.buyingPrice) || null, null, '4. Buying Price', toNum(specs.others?.buyingPrice) || null, 'money'],
       ['5. SUPPLIER:', specs.foam?.supplier || '', '5. SUPPLIER:', specs.carton?.supplier || '', null, '5. Supplier name', specs.others?.supplier || '', false],
       ['6. # OF OUTS', toNum(specs.foam?.outs) || 1, '6. # OF OUTS', toNum(specs.carton?.outs) || 1, null, '6. # OF OUTS', toNum(specs.others?.outs) || 1, 'outs'],
       ['7. PROD. DIM.:', specs.foam?.prodDim || '', '7. PROD. DIM.:', specs.carton?.prodDim || '', null, '7. PROD. DIM.:', specs.others?.prodDim || '', false],
       [
         '8. MATL PRICE:',
-        hasManualFoam ? r.foamMatlPrice : fCell('IF(B13>0,B13*IF(B15>0,B15,1),0)', r.foamMatlPrice),
+        hasManualFoam ? r.foamMatlPrice : fCell('IF(N(B13)>0,N(B13)*IF(N(B15)>0,N(B15),1),0)', r.foamMatlPrice),
         '8. MATL PRICE:',
-        hasManualCarton ? r.cartonMatlPrice : fCell('IF(K8>0,K8/IF(D15>0,D15,1),0)', r.cartonMatlPrice),
+        hasManualCarton ? r.cartonMatlPrice : fCell('IF(N(K8)>0,N(K8)/IF(N(D15)>0,N(D15),1),0)', r.cartonMatlPrice),
         null,
         '8. MATL PRICE:',
-        hasManualOthers ? r.othersMatlPrice : fCell('IF(G13>0,G13/IF(G15>0,G15,1),0)', r.othersMatlPrice),
+        hasManualOthers ? r.othersMatlPrice : fCell('IF(N(G13)>0,N(G13)/IF(N(G15)>0,N(G15),1),0)', r.othersMatlPrice),
         'total',
       ],
     ];
@@ -360,18 +360,18 @@ export async function downloadExcel(costing, { settings, hideProfit = false, for
       alignment: { horizontal: 'center', vertical: 'middle' },
     });
 
-    ws.getCell('J4').value = fCell(`IF(D12>0,D12/${mmPerInch},0)`, r.cartonWIn);
+    ws.getCell('J4').value = fCell(`IF(N(D12)>0,N(D12)/${mmPerInch},0)`, r.cartonWIn);
     ws.getCell('K4').value = hasManualRoll
       ? toNum(specs.carton?.rollWidthIn)
-      : fCell('IF(J4>0,INT(J4)+2,0)', r.cartonRollIn);
+      : fCell('IF(N(J4)>0,INT(N(J4))+2,0)', r.cartonRollIn);
     ws.getCell('J5').value = 'W (in) = D12/25.4';
     ws.getCell('K5').value = 'Roll W (auto = W+2)';
-    ws.getCell('J6').value = fCell(`IF(E12>0,E12/${mmPerInch},0)`, r.cartonLIn);
+    ws.getCell('J6').value = fCell(`IF(N(E12)>0,N(E12)/${mmPerInch},0)`, r.cartonLIn);
     ws.getCell('K6').value = 'L (in) = E12/25.4';
-    ws.getCell('J7').value = fCell('J6*K4', sqInVal);
-    ws.getCell('K7').value = fCell(`J7/${sqInPerSqFt}`, r.cartonSqFt);
+    ws.getCell('J7').value = fCell('N(J6)*N(K4)', sqInVal);
+    ws.getCell('K7').value = fCell(`N(J7)/${sqInPerSqFt}`, r.cartonSqFt);
     ws.getCell('J8').value = 'Sheet Price (K7×D13)';
-    ws.getCell('K8').value = fCell('K7*D13', sheetPriceVal);
+    ws.getCell('K8').value = fCell('N(K7)*N(D13)', sheetPriceVal);
 
     styleRange(ws, 4, 10, 8, 11, {
       border: ALL_THIN,
@@ -564,10 +564,10 @@ export async function downloadExcel(costing, { settings, hideProfit = false, for
     ws.getCell(row, 1).value = 'TOTAL BASED COST';
     ws.getCell(row, 2).value = fCell(bcFormula, r.totalCost);
     ws.getCell(row, 3).value = 'TARGET PRICE';
-    ws.getCell(row, 4).value = r.targetPrice > 0 ? r.targetPrice : '';
+    ws.getCell(row, 4).value = r.targetPrice > 0 ? r.targetPrice : null;
     ws.getCell(row, 5).value = 'MARGIN IF HIT TP';
     ws.getCell(row, 6).value = fCell(
-      `IF(D${sumRow1}>0,K${tpRowStart + 4},"-")`,
+      `IF(N(D${sumRow1})>0,K${tpRowStart + 4},"-")`,
       r.remainingMarginIfHitTP !== null ? r.remainingMarginIfHitTP / 100 : '-',
     );
     ws.getCell(row, 7).value = 'COSTING CATEGORY';
@@ -588,11 +588,11 @@ export async function downloadExcel(costing, { settings, hideProfit = false, for
 
     // ---- Non-Printing Formula Panel Bottom Block (J..K: Target Price & 30% Income Tax Check) ----
     const tpRows = [
-      ['TARGET PRICE', fCell(`D${sumRow1}`, r.targetPrice || 0), moneyFmt, false],
-      ['PROFIT', fCell(`K${tpRowStart}-B${sumRow1}`, r.tpProfit || 0), moneyFmt, false],
-      [`INCOME TAX (${Math.round(incomeTaxFrac * 100)}%)`, fCell(`K${tpRowStart + 1}*${incomeTaxFrac}`, r.tpIncomeTax || 0), moneyFmt, false],
-      ['NEW BC', fCell(`B${sumRow1}+K${tpRowStart + 2}`, r.tpNewBC || 0), moneyFmt, false],
-      ['REMAINING MARGIN', fCell(`IF(K${tpRowStart}>0,(K${tpRowStart}-K${tpRowStart + 3})/K${tpRowStart},0)`, r.remainingMarginIfHitTP !== null ? r.remainingMarginIfHitTP / 100 : 0), pctFmt, true],
+      ['TARGET PRICE', fCell(`N(D${sumRow1})`, r.targetPrice || 0), moneyFmt, false],
+      ['PROFIT', fCell(`IF(N(K${tpRowStart})>0,N(K${tpRowStart})-N(B${sumRow1}),0)`, r.tpProfit || 0), moneyFmt, false],
+      [`INCOME TAX (${Math.round(incomeTaxFrac * 100)}%)`, fCell(`N(K${tpRowStart + 1})*${incomeTaxFrac}`, r.tpIncomeTax || 0), moneyFmt, false],
+      ['NEW BC', fCell(`IF(N(K${tpRowStart})>0,N(B${sumRow1})+N(K${tpRowStart + 2}),0)`, r.tpNewBC || 0), moneyFmt, false],
+      ['REMAINING MARGIN', fCell(`IF(N(K${tpRowStart})>0,(N(K${tpRowStart})-N(K${tpRowStart + 3}))/N(K${tpRowStart}),0)`, r.remainingMarginIfHitTP !== null ? r.remainingMarginIfHitTP / 100 : 0), pctFmt, true],
     ];
     tpRows.forEach(([label, val, fmt, highlight], idx) => {
       const rr = tpRowStart + idx;

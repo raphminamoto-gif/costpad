@@ -77,7 +77,7 @@ export const defaultOthersSpec = () => ({
   overheadRoute: '',
   overheadRate: '',
   overheadFreq: '',
-  safetyFactorPct: 3,
+  safetyFactorPct: 12,
   safetyFactorManual: '',
   othersPct: 12,
   othersCost: '',

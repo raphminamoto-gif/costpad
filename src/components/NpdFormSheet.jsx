@@ -118,9 +118,10 @@ export default function NpdFormSheet({ costing, settings, symbol, scale = 100, h
   const tblCell = 'border border-slate-900 px-1.5 py-1 text-[11px] leading-tight';
 
   return (
+    <div className="paper-scroll -mx-3 px-3 sm:mx-0 sm:px-0 print:mx-0 print:px-0">
     <article
       style={scaleStyle}
-      className={`print-sheet ${hasNextPage ? 'print-page-break mb-6' : ''} rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm sm:p-8 print:mb-0 print:rounded-none print:border-0 print:p-0 print:shadow-none`}
+      className={`print-sheet ${hasNextPage ? 'print-page-break mb-6' : ''} min-w-[740px] rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm sm:min-w-0 sm:p-8 print:mb-0 print:min-w-0 print:rounded-none print:border-0 print:p-0 print:shadow-none`}
       data-testid="npd-sheet"
     >
       {/* Top Banner: Logo + Reference No. */}
@@ -535,5 +536,6 @@ export default function NpdFormSheet({ costing, settings, symbol, scale = 100, h
         </div>
       </div>
     </article>
+    </div>
   );
 }

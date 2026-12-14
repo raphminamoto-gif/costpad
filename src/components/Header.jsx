@@ -1,4 +1,4 @@
-import { BookOpen, Building2, Calculator, FilePenLine, FolderOpen, Settings, Sigma } from 'lucide-react';
+import { BookOpen, Building2, FilePenLine, FolderOpen, Settings, Sigma } from 'lucide-react';
 
 const Tab = ({ active, onClick, icon: Icon, label, badge, testId }) => (
   <button
@@ -18,17 +18,16 @@ const Tab = ({ active, onClick, icon: Icon, label, badge, testId }) => (
   </button>
 );
 
-export default function Header({ view, onView, savedCount, onOpenPaper, onOpenLibrary, onOpenClients, onOpenFormulas, onOpenSettings }) {
+export default function Header({ view, onView, savedCount, onOpenLibrary, onOpenClients, onOpenFormulas, onOpenSettings }) {
   return (
     <header className="no-print sticky top-0 z-30 border-b border-slate-800 bg-slate-900 text-white">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:px-6">
-        <div className="flex items-center gap-2">
-          <div className="grid h-8 w-8 place-items-center rounded-lg bg-amber-500 text-slate-900"><Calculator size={18} /></div>
-          <span className="text-base font-extrabold tracking-tight">CostPad</span>
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-1.5 px-2.5 py-2 sm:gap-2 sm:px-6">
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="grid h-8 w-8 place-items-center rounded-lg bg-amber-500 text-slate-900"><FilePenLine size={18} /></div>
+          <span className="text-sm font-extrabold tracking-tight sm:text-base">CostPad</span>
         </div>
-        <nav className="flex items-center gap-1" aria-label="Main">
-          <Tab testId="nav-editor" active={view === 'editor'} onClick={() => onView('editor')} icon={Calculator} label="Form editor" />
-          <Tab testId="nav-paper" active={view === 'preview'} onClick={onOpenPaper} icon={FilePenLine} label="Edit on paper" />
+        <nav className="flex items-center gap-0.5 sm:gap-1" aria-label="Main">
+          <Tab testId="nav-paper" active={view === 'paper'} onClick={() => onView('paper')} icon={FilePenLine} label="Costing paper" />
           <Tab testId="nav-saved" active={view === 'saved'} onClick={() => onView('saved')} icon={FolderOpen} label="Saved costings" badge={savedCount} />
           <Tab testId="nav-library" active={false} onClick={onOpenLibrary} icon={BookOpen} label="Item Library" />
           <Tab testId="nav-clients" active={false} onClick={onOpenClients} icon={Building2} label="Client Directory" />

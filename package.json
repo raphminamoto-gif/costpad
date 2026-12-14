@@ -8,9 +8,13 @@
         "build": "vite build",
         "preview": "vite preview",
         "test": "node --test tests/calc.test.js",
-        "test:e2e": "node tests/e2e.mjs"
+        "test:e2e": "node tests/e2e.mjs",
+        "cap:sync": "vite build && cap sync android"
     },
     "dependencies": {
+        "@capacitor/android": "^9.2.0",
+        "@capacitor/cli": "^9.2.0",
+        "@capacitor/core": "^9.2.0",
         "exceljs": "^4.4.0",
         "html-to-image": "^1.11.13",
         "jspdf": "^4.2.1",
