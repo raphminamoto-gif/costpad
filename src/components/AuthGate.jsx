@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { AlertTriangle, CheckCircle2, Lock, Mail, Smartphone } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Lock, Mail } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import logoUrl from '../assets/logo.png';
+import appIconUrl from '../assets/app-icon.png';
 
 /**
  * Protected Route Gate: requires a verified Supabase Auth session before
@@ -20,9 +21,7 @@ export default function AuthGate({ children }) {
   if (loading) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-100 p-6 text-slate-600">
-        <div className="grid h-12 w-12 animate-pulse place-items-center rounded-2xl bg-slate-900 text-amber-400 shadow-lg">
-          <Smartphone size={24} />
-        </div>
+        <img src={appIconUrl} alt="CostPad" className="h-12 w-12 animate-pulse rounded-2xl object-cover shadow-lg" />
         <div className="text-sm font-semibold">Checking session…</div>
       </div>
     );
@@ -74,9 +73,7 @@ export default function AuthGate({ children }) {
         <div className="bg-slate-900 px-6 py-5 text-white">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="grid h-9 w-9 place-items-center rounded-xl bg-amber-500 text-slate-900">
-                <Smartphone size={20} />
-              </div>
+              <img src={appIconUrl} alt="CostPad" className="h-9 w-9 rounded-xl object-cover shadow-sm" />
               <div>
                 <h1 className="text-lg font-extrabold tracking-tight">CostPad</h1>
                 <p className="text-[11px] text-slate-300">Cloud-Synced Packaging Costing</p>

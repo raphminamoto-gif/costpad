@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { BookOpen, Building2, Cloud, FilePenLine, FolderOpen, Menu, Settings, Sigma, Smartphone, X } from 'lucide-react';
+import { BookOpen, Building2, Cloud, FilePenLine, FolderOpen, Menu, Settings, Sigma, X } from 'lucide-react';
+import appIconUrl from '../assets/app-icon.png';
 
 const Tab = ({ active, onClick, icon: Icon, label, badge, testId }) => (
   <button
@@ -51,9 +52,11 @@ export default function Header({
           onClick={() => runAndClose(() => onView('paper'))}
           className="flex shrink-0 items-center gap-2 text-left"
         >
-          <div className="grid h-8 w-8 place-items-center rounded-lg bg-amber-500 text-slate-900">
-            <Smartphone size={18} />
-          </div>
+          <img
+            src={appIconUrl}
+            alt="CostPad"
+            className="h-8 w-8 rounded-lg object-cover shadow-sm"
+          />
           <span className="text-base font-extrabold tracking-tight">CostPad</span>
         </button>
 
