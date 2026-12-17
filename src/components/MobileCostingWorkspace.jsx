@@ -546,7 +546,7 @@ export default function MobileCostingWorkspace({
 
       {/* ==================== TAB 1: NPD FORM (CSFO02-03A) ==================== */}
       {tab === 'npd' && (
-        <div className="space-y-4">
+        <div className="animate-fade-up space-y-4">
           <section className="card space-y-3.5 p-4">
             <h2 className="border-b border-slate-200 pb-2 text-xs font-extrabold uppercase tracking-wider text-slate-800">
               RFQ / RFS / RFD Details (CSFO02-03A)
@@ -784,7 +784,7 @@ export default function MobileCostingWorkspace({
 
       {/* ==================== TAB 2: COSTING BREAKDOWN (EFO01-01A) ==================== */}
       {tab === 'costing' && (
-        <div className="space-y-4">
+        <div className="animate-fade-up space-y-4">
           {/* Card 1: Product & MOQ */}
           <section className="card space-y-3 p-4">
             <h2 className="border-b border-slate-200 pb-2 text-xs font-extrabold uppercase tracking-wider text-slate-800">
@@ -1298,7 +1298,11 @@ export default function MobileCostingWorkspace({
               </span>
               <ChevronDown size={15} className={`transition-transform ${showTooling ? 'rotate-180' : ''}`} />
             </button>
-            {showTooling && <ToolingCard r={r} {...toolingOps} />}
+            {showTooling && (
+              <div className="animate-slide-down">
+                <ToolingCard r={r} {...toolingOps} />
+              </div>
+            )}
 
             <div className="grid grid-cols-3 gap-2">
               <Field label="Prepared by">
@@ -1317,12 +1321,14 @@ export default function MobileCostingWorkspace({
 
       {/* ==================== TAB 3: PAPER (FIT-TO-SCREEN + ZOOMABLE) ==================== */}
       {tab === 'paper' && (
-        <MobileFitPaper>{paperNode}</MobileFitPaper>
+        <div className="animate-fade-up">
+          <MobileFitPaper>{paperNode}</MobileFitPaper>
+        </div>
       )}
 
       {/* ==================== TAB 4: EXPORT & PRINT ==================== */}
       {tab === 'export' && (
-        <div className="space-y-4">
+        <div className="animate-fade-up space-y-4">
           <button
             type="button"
             onClick={() => onTab('paper')}
@@ -1420,7 +1426,7 @@ export default function MobileCostingWorkspace({
 
       {/* Sticky Mobile Bottom Bar — stays docked cleanly on top of the keyboard/keypad */}
       <div
-        className={`fixed inset-x-0 z-40 border-t border-slate-300 bg-white/95 px-3 shadow-[0_-6px_20px_rgba(15,23,42,0.14)] backdrop-blur transition-[padding] duration-150 ${
+        className={`fixed inset-x-0 z-40 border-t border-slate-300 bg-white/95 px-3 shadow-[0_-6px_20px_rgba(15,23,42,0.14)] backdrop-blur transition-[bottom,padding] duration-200 ease-out ${
           isTyping ? 'py-1.5' : 'py-2.5'
         }`}
         style={{

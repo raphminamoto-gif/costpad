@@ -55,8 +55,8 @@ export default function ClientDirectoryDrawer({ open, onClose, onSave, onRemove 
 
   return (
     <div className="no-print fixed inset-0 z-[60] flex justify-end" role="dialog" aria-modal="true" aria-label="Client Directory">
-      <div className="absolute inset-0 bg-slate-900/50" onClick={onClose} />
-      <aside className="relative flex h-full w-full max-w-xl flex-col bg-white shadow-2xl">
+      <div className="animate-fade-in absolute inset-0 bg-slate-900/50 backdrop-blur-[2px]" onClick={onClose} />
+      <aside className="animate-slide-right relative flex h-full w-full max-w-xl flex-col bg-white shadow-2xl">
         <header className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
           <div className="flex items-center gap-2">
             <Building2 size={18} className="text-amber-600" />

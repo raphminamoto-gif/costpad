@@ -7,8 +7,8 @@ const Tab = ({ active, onClick, icon: Icon, label, badge, testId }) => (
     data-testid={testId}
     aria-current={active ? 'page' : undefined}
     title={label}
-    className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-2 text-sm font-semibold transition-colors sm:px-3 ${
-      active ? 'bg-amber-500 text-slate-900' : 'text-slate-200 hover:bg-slate-700'
+    className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-2 text-sm font-semibold transition-all duration-150 ease-out active:scale-[0.97] sm:px-3 ${
+      active ? 'bg-amber-500 text-slate-900 shadow-sm' : 'text-slate-200 hover:bg-slate-700'
     }`}
   >
     <Icon size={16} aria-hidden />
@@ -68,7 +68,7 @@ export default function Header({
             onClick={onOpenSync}
             aria-label="Cloud Sync"
             title={syncConfigured ? 'Cloud Sync (connected)' : 'Cloud Sync'}
-            className="relative rounded-md p-2 text-slate-200 hover:bg-slate-700"
+            className="relative rounded-md p-2 text-slate-200 transition-all duration-150 hover:bg-slate-700 active:scale-95"
           >
             <Cloud size={18} className={syncing ? 'animate-pulse text-amber-400' : syncConfigured ? 'text-emerald-400' : ''} />
             {syncConfigured && !syncing && (
@@ -79,7 +79,7 @@ export default function Header({
             onClick={onOpenSettings}
             aria-label="Settings"
             title="Settings"
-            className="rounded-md p-2 text-slate-200 hover:bg-slate-700"
+            className="rounded-md p-2 text-slate-200 transition-all duration-150 hover:bg-slate-700 active:scale-95"
           >
             <Settings size={18} />
           </button>
@@ -90,7 +90,7 @@ export default function Header({
           <button
             type="button"
             onClick={() => runAndClose(() => onView(view === 'saved' ? 'paper' : 'saved'))}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-all duration-150 active:scale-95 ${
               view === 'saved' ? 'bg-amber-500 text-slate-900' : 'bg-slate-800 text-slate-100'
             }`}
           >
@@ -105,7 +105,7 @@ export default function Header({
             type="button"
             onClick={() => runAndClose(onOpenSync)}
             aria-label="Cloud Sync"
-            className="relative rounded-lg bg-slate-800 p-2 text-slate-200"
+            className="relative rounded-lg bg-slate-800 p-2 text-slate-200 transition-all duration-150 active:scale-95"
           >
             <Cloud size={17} className={syncing ? 'animate-pulse text-amber-400' : syncConfigured ? 'text-emerald-400' : ''} />
             {syncConfigured && !syncing && (
@@ -118,7 +118,7 @@ export default function Header({
             onClick={() => setMenuOpen((o) => !o)}
             aria-label="Open menu"
             aria-expanded={menuOpen}
-            className="rounded-lg bg-slate-800 p-2 text-slate-100"
+            className="rounded-lg bg-slate-800 p-2 text-slate-100 transition-all duration-150 active:scale-95"
           >
             {menuOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
@@ -128,10 +128,10 @@ export default function Header({
       {/* Mobile Slide-Down Menu Drawer */}
       {menuOpen && (
         <>
-          <div className="fixed inset-0 top-14 z-30 bg-slate-900/50 md:hidden" onClick={() => setMenuOpen(false)} />
+          <div className="animate-fade-in fixed inset-0 top-14 z-30 bg-slate-900/50 backdrop-blur-[2px] md:hidden" onClick={() => setMenuOpen(false)} />
           <nav
             aria-label="Mobile menu"
-            className="relative z-40 border-t border-slate-800 bg-slate-900 px-3 pb-4 pt-2 shadow-xl md:hidden"
+            className="animate-slide-down relative z-40 border-t border-slate-800 bg-slate-900 px-3 pb-4 pt-2 shadow-xl md:hidden"
           >
             <div className="grid gap-1">
               {[
@@ -149,7 +149,7 @@ export default function Header({
                     key={item.label}
                     type="button"
                     onClick={() => runAndClose(item.onClick)}
-                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold ${
+                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold transition-all duration-150 active:scale-[0.98] ${
                       item.active ? 'bg-amber-500 text-slate-900' : 'text-slate-100 hover:bg-slate-800'
                     }`}
                   >

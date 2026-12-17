@@ -20,7 +20,7 @@ export default function AuthGate({ children }) {
   if (loading) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-100 p-6 text-slate-600">
-        <div className="grid h-12 w-12 place-items-center rounded-2xl bg-slate-900 text-amber-400 shadow-lg">
+        <div className="grid h-12 w-12 animate-pulse place-items-center rounded-2xl bg-slate-900 text-amber-400 shadow-lg">
           <Smartphone size={24} />
         </div>
         <div className="text-sm font-semibold">Checking session…</div>
@@ -70,7 +70,7 @@ export default function AuthGate({ children }) {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-slate-100 px-4 py-8">
-      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+      <div className="animate-fade-up w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
         <div className="bg-slate-900 px-6 py-5 text-white">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">

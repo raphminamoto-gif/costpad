@@ -1440,10 +1440,10 @@ export default function PreviewPage({ costing, dirty = false, isSaved = false, o
                   onClick={() => setOpenMenu(openMenu === 'calc' ? null : 'calc')}
                   className={`btn btn-sm ${openTool ? 'btn-accent' : 'btn-outline'}`}
                 >
-                  <Calculator size={14} /> Calculators <ChevronDown size={13} />
+                  <Calculator size={14} /> Calculators <ChevronDown size={13} className={`transition-transform duration-200 ${openMenu === 'calc' ? 'rotate-180' : ''}`} />
                 </button>
                 {openMenu === 'calc' && (
-                  <div className="absolute right-0 top-full z-50 mt-1.5 w-60 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+                  <div className="animate-pop-in absolute right-0 top-full z-50 mt-1.5 w-60 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
                     {[
                       { id: 'rsc', label: 'RSC Box → Board Size', icon: Ruler },
                       { id: 'tooling', label: 'Tooling (Die-cut Blade)', icon: Scissors },
@@ -1481,10 +1481,10 @@ export default function PreviewPage({ costing, dirty = false, isSaved = false, o
                 onClick={() => setOpenMenu(openMenu === 'options' ? null : 'options')}
                 className={`btn btn-sm ${openMenu === 'options' ? 'btn-primary' : 'btn-outline'}`}
               >
-                <SlidersHorizontal size={14} /> Options <ChevronDown size={13} />
+                <SlidersHorizontal size={14} /> Options <ChevronDown size={13} className={`transition-transform duration-200 ${openMenu === 'options' ? 'rotate-180' : ''}`} />
               </button>
               {openMenu === 'options' && (
-                <div className="absolute right-0 top-full z-50 mt-1.5 w-72 space-y-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-xl">
+                <div className="animate-pop-in absolute right-0 top-full z-50 mt-1.5 w-72 space-y-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-xl">
                   <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
                     Sections to Show &amp; Print
                   </div>
@@ -1544,10 +1544,10 @@ export default function PreviewPage({ costing, dirty = false, isSaved = false, o
                 onClick={() => setOpenMenu(openMenu === 'export' ? null : 'export')}
                 className={`btn btn-sm ${openMenu === 'export' ? 'btn-primary' : 'btn-outline'}`}
               >
-                <FileDown size={14} /> {savingPdf ? 'Saving PDF…' : 'Export'} <ChevronDown size={13} />
+                <FileDown size={14} /> {savingPdf ? 'Saving PDF…' : 'Export'} <ChevronDown size={13} className={`transition-transform duration-200 ${openMenu === 'export' ? 'rotate-180' : ''}`} />
               </button>
               {openMenu === 'export' && (
-                <div className="absolute right-0 top-full z-50 mt-1.5 w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+                <div className="animate-pop-in absolute right-0 top-full z-50 mt-1.5 w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
                   <button
                     type="button"
                     data-testid="save-pdf-btn"
@@ -1612,16 +1612,22 @@ export default function PreviewPage({ costing, dirty = false, isSaved = false, o
 
         {/* Expanded Calculator Panel (only when opened from Calculators ▾) */}
         {!hideProfit && openTool === 'rsc' && (
-          <RscBoardCard
-            box={costing.rscBox ?? { L: '', W: '', H: '' }}
-            specs={costing.materialSpecs}
-            onBox={(rscBox) => onChange?.((d) => ({ ...d, rscBox }))}
-            onApply={applyBoard}
-          />
+          <div className="animate-slide-down">
+            <RscBoardCard
+              box={costing.rscBox ?? { L: '', W: '', H: '' }}
+              specs={costing.materialSpecs}
+              onBox={(rscBox) => onChange?.((d) => ({ ...d, rscBox }))}
+              onApply={applyBoard}
+            />
+          </div>
         )}
-        {!hideProfit && openTool === 'tooling' && <ToolingCard r={r} {...toolingOps} />}
+        {!hideProfit && openTool === 'tooling' && (
+          <div className="animate-slide-down">
+            <ToolingCard r={r} {...toolingOps} />
+          </div>
+        )}
         {!hideProfit && openTool === 'summary' && (
-          <div className="card max-w-md p-4">
+          <div className="card animate-slide-down max-w-md p-4">
             <SummaryPanel
               r={r}
               pricing={costing.pricing}

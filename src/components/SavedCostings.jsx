@@ -61,8 +61,13 @@ export default function SavedCostings({ costings, onOpen, onDuplicate, onDelete,
         </div>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {rows.map(({ c, r }) => (
-            <li key={c.id} className="card flex flex-col p-4" data-testid="saved-card">
+          {rows.map(({ c, r }, idx) => (
+            <li
+              key={c.id}
+              className="card card-hover animate-fade-up flex flex-col p-4"
+              style={{ animationDelay: `${Math.min(idx * 35, 210)}ms` }}
+              data-testid="saved-card"
+            >
               <div className="mb-3 min-w-0">
                 <h2 className="line-clamp-2 text-base font-extrabold leading-snug">{c.title || 'Untitled costing'}</h2>
                 <p className="mt-0.5 truncate text-sm text-slate-600">

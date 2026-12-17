@@ -91,7 +91,7 @@ export function ClientAutocomplete({
       {visible && (
         <ul
           role="listbox"
-          className="no-print absolute left-0 top-full z-50 mt-1 max-h-64 w-full min-w-[17rem] overflow-auto rounded-lg border border-slate-300 bg-white py-1 text-left shadow-xl"
+          className="no-print animate-pop-in absolute left-0 top-full z-50 mt-1 max-h-64 w-full min-w-[17rem] origin-top-left overflow-auto rounded-lg border border-slate-300 bg-white py-1 text-left shadow-xl"
         >
           <li className="px-3 pb-1 pt-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">
             Client Directory (click to auto-fill)
@@ -233,7 +233,7 @@ export function ComboInput({
       {visible && (
         <ul
           role="listbox"
-          className="no-print absolute left-0 top-full z-50 mt-1 max-h-60 w-full min-w-[14rem] overflow-auto rounded-lg border border-slate-300 bg-white py-1 text-left shadow-xl"
+          className="no-print animate-pop-in absolute left-0 top-full z-50 mt-1 max-h-60 w-full min-w-[14rem] origin-top-left overflow-auto rounded-lg border border-slate-300 bg-white py-1 text-left shadow-xl"
         >
           <li className="px-3 pb-1 pt-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">
             {heading}

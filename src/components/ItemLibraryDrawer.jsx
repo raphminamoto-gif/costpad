@@ -54,8 +54,8 @@ export default function ItemLibraryDrawer({ open, onClose, onSave, onRemove, onS
 
   return (
     <div className="no-print fixed inset-0 z-[60] flex justify-end" role="dialog" aria-modal="true" aria-label="Item Library">
-      <div className="absolute inset-0 bg-slate-900/50" onClick={onClose} />
-      <aside className="relative flex h-full w-full max-w-lg flex-col bg-white shadow-2xl">
+      <div className="animate-fade-in absolute inset-0 bg-slate-900/50 backdrop-blur-[2px]" onClick={onClose} />
+      <aside className="animate-slide-right relative flex h-full w-full max-w-lg flex-col bg-white shadow-2xl">
         <header className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
           <div>
             <h2 className="text-lg font-extrabold">Item Library</h2>

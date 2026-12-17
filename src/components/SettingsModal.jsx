@@ -18,9 +18,9 @@ export default function SettingsModal({ settings, onSave, onClose }) {
 
   return (
     <div className="no-print fixed inset-0 z-[60] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Settings">
-      <div className="absolute inset-0 bg-slate-900/50" onClick={onClose} />
+      <div className="animate-fade-in absolute inset-0 bg-slate-900/50 backdrop-blur-[2px]" onClick={onClose} />
       <form
-        className="card relative w-full max-w-md p-5"
+        className="card animate-modal-in relative w-full max-w-md p-5"
         onSubmit={(e) => {
           e.preventDefault();
           onSave({

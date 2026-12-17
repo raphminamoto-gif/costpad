@@ -81,8 +81,8 @@ export default function FormulasModal({ formulas, onSave, onClose }) {
 
   return (
     <div className="no-print fixed inset-0 z-[60] flex justify-end" role="dialog" aria-modal="true" aria-label="Formulas">
-      <div className="absolute inset-0 bg-slate-900/50" onClick={onClose} />
-      <aside className="relative flex h-full w-full max-w-3xl flex-col bg-white shadow-2xl">
+      <div className="animate-fade-in absolute inset-0 bg-slate-900/50 backdrop-blur-[2px]" onClick={onClose} />
+      <aside className="animate-slide-right relative flex h-full w-full max-w-3xl flex-col bg-white shadow-2xl">
         <header className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-3">
           <div>
             <h2 className="text-lg font-extrabold">Formulas</h2>

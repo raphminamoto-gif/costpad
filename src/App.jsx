@@ -301,27 +301,29 @@ export default function App() {
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
-      {view === 'paper' && (
-        <PreviewPage
-          costing={draft}
-          dirty={dirty}
-          isSaved={isSaved}
-          onChange={setDraft}
-          onSave={handleSave}
-          onNew={handleNew}
-          onOpenFormulas={() => setFormulasOpen(true)}
-        />
-      )}
-      {view === 'saved' && (
-        <SavedCostings
-          costings={costings}
-          onNew={handleNew}
-          onOpen={handleOpen}
-          onPreview={handleOpen}
-          onDuplicate={handleDuplicate}
-          onDelete={handleDelete}
-        />
-      )}
+      <main key={view} className="animate-fade-up">
+        {view === 'paper' && (
+          <PreviewPage
+            costing={draft}
+            dirty={dirty}
+            isSaved={isSaved}
+            onChange={setDraft}
+            onSave={handleSave}
+            onNew={handleNew}
+            onOpenFormulas={() => setFormulasOpen(true)}
+          />
+        )}
+        {view === 'saved' && (
+          <SavedCostings
+            costings={costings}
+            onNew={handleNew}
+            onOpen={handleOpen}
+            onPreview={handleOpen}
+            onDuplicate={handleDuplicate}
+            onDelete={handleDelete}
+          />
+        )}
+      </main>
 
       <ItemLibraryDrawer
         open={libraryOpen}
@@ -363,7 +365,7 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          className="no-print fixed left-1/2 top-16 z-[70] flex -translate-x-1/2 items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-xl"
+          className="no-print animate-toast-in fixed left-1/2 top-16 z-[70] flex -translate-x-1/2 items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-xl"
         >
           <CheckCircle2 size={16} className="text-amber-400" /> {toast}
         </div>
