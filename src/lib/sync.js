@@ -9,6 +9,8 @@
  *   - 'pull'               : Overwrite This Device with Cloud
  */
 
+import { supabase } from './supabase.js';
+
 const BUCKETS = ['costings', 'clients', 'library', 'descriptions'];
 
 const ts = (iso) => {
@@ -114,7 +116,6 @@ export async function executeCloudSync(userId, localBundle, mode = 'merge_with_d
     throw new Error('You are currently offline. Connect to the internet to sync.');
   }
 
-  const { supabase } = await import('./supabase.js');
   const key = String(workspaceKey || 'default').trim() || 'default';
 
   let remote = null;
