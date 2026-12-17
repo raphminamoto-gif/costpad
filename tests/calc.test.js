@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { computeCosting, computeRscBoard, computeTooling, lineTotal, round2, markupToMargin, marginToMarkup } from '../src/lib/calc.js';
 import { evalCellInput, evaluate } from '../src/lib/formula.js';
 import { resolveFormulas } from '../src/lib/formulaDefs.js';
+import { mergeBundles } from '../src/lib/sync.js';
 import { buildCsv } from '../src/lib/csv.js';
 import { duplicateCosting, newCosting } from '../src/lib/factories.js';
 
@@ -328,4 +329,53 @@ test('formula engine, cell input, RSC board calculator, tooling calculator, and 
   assert.equal(rc.cartonMatlPrice, 50);
   assert.equal(rc.tpIncomeTax, 10); // (100 - 50) * 0.2
   assert.equal(rc.remainingMarginIfHitTP, 40); // (100 - 60) / 100
+});
+
+test('cloud sync mergeBundles: Smart Merge, Two-Way Sync with removals, Push overwrite, Pull overwrite', () => {
+  const local = {
+    costings: [
+      { id: 'c1', title: 'Local Newer', updatedAt: '2026-12-10T10:00:00Z' },
+      { id: 'c2', title: 'Only Local', updatedAt: '2026-12-10T09:00:00Z' },
+    ],
+    clients: [{ id: 'cli1', companyName: 'A', updatedAt: '2026-12-10T08:00:00Z' }],
+    library: [],
+    descriptions: [],
+    settings: { currency: 'PHP', updatedAt: '2026-12-10T10:00:00Z' },
+    tombstones: { costings: { c3: '2026-12-10T12:00:00Z' }, clients: {}, library: {}, descriptions: {} },
+  };
+  const remote = {
+    costings: [
+      { id: 'c1', title: 'Remote Older', updatedAt: '2026-12-10T08:00:00Z' },
+      { id: 'c3', title: 'Deleted On Local', updatedAt: '2026-12-10T07:00:00Z' },
+      { id: 'c4', title: 'Only Remote', updatedAt: '2026-12-10T11:00:00Z' },
+    ],
+    clients: [{ id: 'cli2', companyName: 'B', updatedAt: '2026-12-10T09:00:00Z' }],
+    library: [],
+    descriptions: [],
+    settings: { currency: 'USD', updatedAt: '2026-12-10T08:00:00Z' },
+    tombstones: { costings: {}, clients: {}, library: {}, descriptions: {} },
+  };
+
+  // 1. Smart Merge (never deletes c3)
+  const m = mergeBundles(local, remote, 'merge').nextLocal;
+  assert.equal(m.costings.length, 4);
+  assert.equal(m.costings.find((x) => x.id === 'c1').title, 'Local Newer');
+  assert.equal(m.clients.length, 2);
+  assert.equal(m.settings.currency, 'PHP');
+
+  // 2. Two-Way Sync with removals (c3 removed because tombstone > updatedAt)
+  const md = mergeBundles(local, remote, 'merge_with_deletes').nextLocal;
+  assert.equal(md.costings.length, 3);
+  assert.equal(md.costings.find((x) => x.id === 'c3'), undefined);
+  assert.ok(md.costings.find((x) => x.id === 'c4'));
+
+  // 3. Push (overwrite cloud with local)
+  const pushed = mergeBundles(local, remote, 'push').nextRemote;
+  assert.equal(pushed.costings.length, 2);
+  assert.equal(pushed.clients.length, 1);
+
+  // 4. Pull (overwrite local with remote)
+  const pulled = mergeBundles(local, remote, 'pull').nextLocal;
+  assert.equal(pulled.costings.length, 3);
+  assert.equal(pulled.costings.find((x) => x.id === 'c1').title, 'Remote Older');
 });

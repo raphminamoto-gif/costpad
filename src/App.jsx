@@ -9,8 +9,10 @@ import ItemLibraryDrawer from './components/ItemLibraryDrawer.jsx';
 import ClientDirectoryDrawer from './components/ClientDirectoryDrawer.jsx';
 import SettingsModal from './components/SettingsModal.jsx';
 import FormulasModal from './components/FormulasModal.jsx';
+import CloudSyncModal from './components/CloudSyncModal.jsx';
 import { DEFAULT_SETTINGS, duplicateCosting, newCosting, uid } from './lib/factories.js';
 import { resolveFormulas } from './lib/formulaDefs.js';
+import { executeCloudSync, isSyncConfigured } from './lib/sync.js';
 
 const snapshot = (c) => JSON.stringify(c);
 
@@ -28,6 +30,9 @@ export default function App() {
   const [clientsOpen, setClientsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [formulasOpen, setFormulasOpen] = useState(false);
+  const [syncOpen, setSyncOpen] = useState(false);
+  const [syncConfig, setSyncConfig] = useState(() => repository.sync.getConfig());
+  const [syncing, setSyncing] = useState(false);
   const [toast, setToast] = useState(null);
   const toastTimer = useRef(null);
 
@@ -190,6 +195,83 @@ export default function App() {
     notify('Formulas saved — all sheets recalculated');
   };
 
+  const reloadAllFromRepo = useCallback(async () => {
+    const [s, lib, cli, descs, list] = await Promise.all([
+      repository.settings.get(),
+      repository.library.list(),
+      repository.clients.list(),
+      repository.descriptions.list(),
+      repository.costings.list(),
+    ]);
+    setSettings(s);
+    setLibrary(lib);
+    setClients(cli);
+    setDescriptions(descs);
+    setCostings(list);
+    return { s, list };
+  }, []);
+
+  const handleSaveSyncConfig = useCallback((cfg) => {
+    const saved = repository.sync.saveConfig(cfg);
+    setSyncConfig(saved);
+    return saved;
+  }, []);
+
+  const handleRunSync = useCallback(
+    async (mode, overrideCfg, { silent = false } = {}) => {
+      const cfg = overrideCfg ? { ...syncConfig, ...overrideCfg } : syncConfig;
+      if (!isSyncConfigured(cfg)) {
+        return { ok: false, message: 'Cloud Sync is not configured yet.' };
+      }
+      setSyncing(true);
+      try {
+        const localBundle = await repository.sync.exportBundle();
+        const { nextLocal, stats } = await executeCloudSync(cfg, localBundle, mode);
+        await repository.sync.applyBundle(nextLocal);
+        const { list } = await reloadAllFromRepo();
+        // If the currently open draft exists in synced costings and wasn't dirty, refresh it
+        setDraft((cur) => {
+          const updated = list.find((c) => c.id === cur.id);
+          if (updated && snapshot(cur) === baseline) {
+            setBaseline(snapshot(updated));
+            return structuredClone(updated);
+          }
+          return cur;
+        });
+        const updatedCfg = repository.sync.saveConfig({ lastSyncedAt: new Date().toISOString() });
+        setSyncConfig(updatedCfg);
+        const msg =
+          mode === 'push'
+            ? `Cloud overwritten (${stats.costings} costings, ${stats.clients} clients)`
+            : mode === 'pull'
+              ? `Device updated from cloud (${stats.costings} costings, ${stats.clients} clients)`
+              : `Synced (${stats.costings} costings, ${stats.clients} clients)`;
+        if (!silent) notify(msg);
+        return { ok: true, message: msg };
+      } catch (err) {
+        const message = err?.message || 'Sync failed';
+        if (!silent) notify(message);
+        return { ok: false, message };
+      } finally {
+        setSyncing(false);
+      }
+    },
+    [syncConfig, reloadAllFromRepo, baseline, notify],
+  );
+
+  // Auto-sync on startup (once ready) and whenever internet reconnects
+  useEffect(() => {
+    if (!ready || !syncConfig.autoSync || !isSyncConfigured(syncConfig)) return;
+    const runAuto = () => {
+      if (navigator.onLine !== false) {
+        handleRunSync(syncConfig.autoMode || 'merge_with_deletes', syncConfig, { silent: true });
+      }
+    };
+    runAuto();
+    window.addEventListener('online', runAuto);
+    return () => window.removeEventListener('online', runAuto);
+  }, [ready, syncConfig.autoSync, syncConfig.url, syncConfig.anonKey, syncConfig.workspaceKey, syncConfig.autoMode]);
+
   const goView = (v) => {
     if (v === view) return;
     setView(v);
@@ -209,6 +291,9 @@ export default function App() {
         view={view}
         onView={goView}
         savedCount={costings.length}
+        syncConfigured={isSyncConfigured(syncConfig)}
+        syncing={syncing}
+        onOpenSync={() => setSyncOpen(true)}
         onOpenLibrary={() => setLibraryOpen(true)}
         onOpenClients={() => setClientsOpen(true)}
         onOpenFormulas={() => setFormulasOpen(true)}
@@ -257,6 +342,15 @@ export default function App() {
           formulas={resolveFormulas(settings.formulas)}
           onSave={saveFormulas}
           onClose={() => setFormulasOpen(false)}
+        />
+      )}
+      {syncOpen && (
+        <CloudSyncModal
+          config={syncConfig}
+          syncing={syncing}
+          onSaveConfig={handleSaveSyncConfig}
+          onRunSync={handleRunSync}
+          onClose={() => setSyncOpen(false)}
         />
       )}
 

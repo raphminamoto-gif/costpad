@@ -1,4 +1,4 @@
-import { BookOpen, Building2, FilePenLine, FolderOpen, Settings, Sigma, Smartphone } from 'lucide-react';
+import { BookOpen, Building2, Cloud, FilePenLine, FolderOpen, Settings, Sigma, Smartphone } from 'lucide-react';
 
 const Tab = ({ active, onClick, icon: Icon, label, badge, testId }) => (
   <button
@@ -18,7 +18,7 @@ const Tab = ({ active, onClick, icon: Icon, label, badge, testId }) => (
   </button>
 );
 
-export default function Header({ view, onView, savedCount, onOpenLibrary, onOpenClients, onOpenFormulas, onOpenSettings }) {
+export default function Header({ view, onView, savedCount, syncConfigured, syncing, onOpenSync, onOpenLibrary, onOpenClients, onOpenFormulas, onOpenSettings }) {
   return (
     <header
       className="no-print sticky top-0 z-30 border-b border-slate-800 bg-slate-900 text-white"
@@ -35,6 +35,17 @@ export default function Header({ view, onView, savedCount, onOpenLibrary, onOpen
           <Tab testId="nav-library" active={false} onClick={onOpenLibrary} icon={BookOpen} label="Item Library" />
           <Tab testId="nav-clients" active={false} onClick={onOpenClients} icon={Building2} label="Client Directory" />
           <Tab testId="nav-formulas" active={false} onClick={onOpenFormulas} icon={Sigma} label="Formulas" />
+          <button
+            onClick={onOpenSync}
+            aria-label="Cloud Sync"
+            title={syncConfigured ? 'Cloud Sync (connected)' : 'Cloud Sync (setup)'}
+            className="relative rounded-md p-2 text-slate-200 hover:bg-slate-700"
+          >
+            <Cloud size={18} className={syncing ? 'animate-pulse text-amber-400' : syncConfigured ? 'text-emerald-400' : ''} />
+            {syncConfigured && !syncing && (
+              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-emerald-400" />
+            )}
+          </button>
           <button
             onClick={onOpenSettings}
             aria-label="Settings"

@@ -1,11 +1,7 @@
 /**
  * Data layer. The UI only talks to `repository` (async, promise-based), never to
- * localStorage directly. To move to a real database, implement the same
- * methods against your API and swap the export at the bottom:
- *
- *   costings: list() get(id) save(costing) remove(id)
- *   library : list() save(item)  remove(id)
- *   settings: get()  save(settings)
+ * localStorage directly. Supports local persistence + deletion tombstones for
+ * two-way Cloud Sync (Supabase).
  */
 import { DEFAULT_SETTINGS, normalizeCosting } from '../lib/factories.js';
 import { SEED_CLIENTS, SEED_COSTINGS, SEED_DESCRIPTIONS, SEED_LIBRARY } from './seed.js';
@@ -16,6 +12,19 @@ const KEYS = {
   clients: 'costpad:v1:clients',
   descriptions: 'costpad:v1:descriptions',
   settings: 'costpad:v1:settings',
+  tombstones: 'costpad:v1:tombstones',
+  syncConfig: 'costpad:v1:syncConfig',
+};
+
+const EMPTY_TOMBSTONES = { costings: {}, library: {}, clients: {}, descriptions: {} };
+
+const DEFAULT_SYNC_CONFIG = {
+  url: '',
+  anonKey: '',
+  workspaceKey: 'minamoto-main',
+  autoSync: true,
+  autoMode: 'merge_with_deletes', // 'merge' | 'merge_with_deletes'
+  lastSyncedAt: null,
 };
 
 const read = (key, fallback) => {
@@ -36,11 +45,36 @@ function seedIfFirstRun() {
   if (localStorage.getItem(KEYS.descriptions) === null) write(KEYS.descriptions, SEED_DESCRIPTIONS);
 }
 
+const readTombstones = () => {
+  const t = read(KEYS.tombstones, EMPTY_TOMBSTONES);
+  return {
+    costings: { ...(t.costings ?? {}) },
+    library: { ...(t.library ?? {}) },
+    clients: { ...(t.clients ?? {}) },
+    descriptions: { ...(t.descriptions ?? {}) },
+  };
+};
+
+const markDeleted = (bucket, id) => {
+  const t = readTombstones();
+  t[bucket][id] = new Date().toISOString();
+  write(KEYS.tombstones, t);
+};
+
+const clearDeleted = (bucket, id) => {
+  const t = readTombstones();
+  if (t[bucket][id]) {
+    delete t[bucket][id];
+    write(KEYS.tombstones, t);
+  }
+};
+
 const upsert = (list, item) => {
-  const i = list.findIndex((x) => x.id === item.id);
-  if (i === -1) return [item, ...list];
+  const stamped = { ...item, updatedAt: item.updatedAt || new Date().toISOString() };
+  const i = list.findIndex((x) => x.id === stamped.id);
+  if (i === -1) return [stamped, ...list];
   const copy = list.slice();
-  copy[i] = item;
+  copy[i] = stamped;
   return copy;
 };
 
@@ -57,11 +91,14 @@ const localStorageRepository = {
       return found ? normalizeCosting(found, s) : null;
     },
     async save(costing) {
-      write(KEYS.costings, upsert(read(KEYS.costings, []), costing));
-      return costing;
+      const stamped = { ...costing, updatedAt: new Date().toISOString() };
+      write(KEYS.costings, upsert(read(KEYS.costings, []), stamped));
+      clearDeleted('costings', stamped.id);
+      return stamped;
     },
     async remove(id) {
       write(KEYS.costings, read(KEYS.costings, []).filter((c) => c.id !== id));
+      markDeleted('costings', id);
     },
   },
   library: {
@@ -70,11 +107,14 @@ const localStorageRepository = {
       return read(KEYS.library, []);
     },
     async save(item) {
-      write(KEYS.library, upsert(read(KEYS.library, []), item));
-      return item;
+      const stamped = { ...item, updatedAt: new Date().toISOString() };
+      write(KEYS.library, upsert(read(KEYS.library, []), stamped));
+      clearDeleted('library', stamped.id);
+      return stamped;
     },
     async remove(id) {
       write(KEYS.library, read(KEYS.library, []).filter((i) => i.id !== id));
+      markDeleted('library', id);
     },
   },
   clients: {
@@ -83,11 +123,14 @@ const localStorageRepository = {
       return read(KEYS.clients, []);
     },
     async save(client) {
-      write(KEYS.clients, upsert(read(KEYS.clients, []), client));
-      return client;
+      const stamped = { ...client, updatedAt: new Date().toISOString() };
+      write(KEYS.clients, upsert(read(KEYS.clients, []), stamped));
+      clearDeleted('clients', stamped.id);
+      return stamped;
     },
     async remove(id) {
       write(KEYS.clients, read(KEYS.clients, []).filter((c) => c.id !== id));
+      markDeleted('clients', id);
     },
   },
   descriptions: {
@@ -96,11 +139,14 @@ const localStorageRepository = {
       return read(KEYS.descriptions, []);
     },
     async save(item) {
-      write(KEYS.descriptions, upsert(read(KEYS.descriptions, []), item));
-      return item;
+      const stamped = { ...item, updatedAt: new Date().toISOString() };
+      write(KEYS.descriptions, upsert(read(KEYS.descriptions, []), stamped));
+      clearDeleted('descriptions', stamped.id);
+      return stamped;
     },
     async remove(id) {
       write(KEYS.descriptions, read(KEYS.descriptions, []).filter((d) => d.id !== id));
+      markDeleted('descriptions', id);
     },
   },
   settings: {
@@ -108,8 +154,47 @@ const localStorageRepository = {
       return { ...DEFAULT_SETTINGS, ...read(KEYS.settings, {}) };
     },
     async save(settings) {
-      write(KEYS.settings, settings);
-      return settings;
+      const stamped = { ...settings, updatedAt: new Date().toISOString() };
+      write(KEYS.settings, stamped);
+      return stamped;
+    },
+  },
+  sync: {
+    getConfig() {
+      return { ...DEFAULT_SYNC_CONFIG, ...read(KEYS.syncConfig, {}) };
+    },
+    saveConfig(cfg) {
+      const next = { ...DEFAULT_SYNC_CONFIG, ...read(KEYS.syncConfig, {}), ...cfg };
+      write(KEYS.syncConfig, next);
+      return next;
+    },
+    async exportBundle() {
+      seedIfFirstRun();
+      const s = { ...DEFAULT_SETTINGS, ...read(KEYS.settings, {}) };
+      return {
+        version: 1,
+        updatedAt: new Date().toISOString(),
+        costings: read(KEYS.costings, []).map((c) => normalizeCosting(c, s)),
+        library: read(KEYS.library, []),
+        clients: read(KEYS.clients, []),
+        descriptions: read(KEYS.descriptions, []),
+        settings: s,
+        tombstones: readTombstones(),
+      };
+    },
+    async applyBundle(bundle) {
+      const s = { ...DEFAULT_SETTINGS, ...(bundle.settings ?? {}) };
+      write(KEYS.settings, s);
+      write(KEYS.costings, (bundle.costings ?? []).map((c) => normalizeCosting(c, s)));
+      write(KEYS.library, bundle.library ?? []);
+      write(KEYS.clients, bundle.clients ?? []);
+      write(KEYS.descriptions, bundle.descriptions ?? []);
+      write(KEYS.tombstones, {
+        costings: { ...(bundle.tombstones?.costings ?? {}) },
+        library: { ...(bundle.tombstones?.library ?? {}) },
+        clients: { ...(bundle.tombstones?.clients ?? {}) },
+        descriptions: { ...(bundle.tombstones?.descriptions ?? {}) },
+      });
     },
   },
 };
