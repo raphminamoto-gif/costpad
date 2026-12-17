@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { repository } from './data/repository.js';
 import { AppProvider } from './context/AppContext.jsx';
+import { useAuth } from './context/AuthContext.jsx';
 import Header from './components/Header.jsx';
 import SavedCostings from './components/SavedCostings.jsx';
 import PreviewPage from './components/PreviewPage.jsx';
@@ -12,11 +13,12 @@ import FormulasModal from './components/FormulasModal.jsx';
 import CloudSyncModal from './components/CloudSyncModal.jsx';
 import { DEFAULT_SETTINGS, duplicateCosting, newCosting, uid } from './lib/factories.js';
 import { resolveFormulas } from './lib/formulaDefs.js';
-import { executeCloudSync, isSyncConfigured } from './lib/sync.js';
+import { executeCloudSync } from './lib/sync.js';
 
 const snapshot = (c) => JSON.stringify(c);
 
 export default function App() {
+  const { user, signOut } = useAuth();
   const [ready, setReady] = useState(false);
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [library, setLibrary] = useState([]);
@@ -218,15 +220,14 @@ export default function App() {
   }, []);
 
   const handleRunSync = useCallback(
-    async (mode, overrideCfg, { silent = false } = {}) => {
-      const cfg = overrideCfg ? { ...syncConfig, ...overrideCfg } : syncConfig;
-      if (!isSyncConfigured(cfg)) {
-        return { ok: false, message: 'Cloud Sync is not configured yet.' };
+    async (mode, { silent = false } = {}) => {
+      if (!user?.id) {
+        return { ok: false, message: 'Please sign in to sync.' };
       }
       setSyncing(true);
       try {
         const localBundle = await repository.sync.exportBundle();
-        const { nextLocal, stats } = await executeCloudSync(cfg, localBundle, mode);
+        const { nextLocal, stats } = await executeCloudSync(user.id, localBundle, mode);
         await repository.sync.applyBundle(nextLocal);
         const { list } = await reloadAllFromRepo();
         // If the currently open draft exists in synced costings and wasn't dirty, refresh it
@@ -256,21 +257,21 @@ export default function App() {
         setSyncing(false);
       }
     },
-    [syncConfig, reloadAllFromRepo, baseline, notify],
+    [user?.id, reloadAllFromRepo, baseline, notify],
   );
 
-  // Auto-sync on startup (once ready) and whenever internet reconnects
+  // Auto-sync on sign-in / startup (once ready) and whenever internet reconnects
   useEffect(() => {
-    if (!ready || !syncConfig.autoSync || !isSyncConfigured(syncConfig)) return;
+    if (!ready || !user?.id || !syncConfig.autoSync) return;
     const runAuto = () => {
       if (navigator.onLine !== false) {
-        handleRunSync(syncConfig.autoMode || 'merge_with_deletes', syncConfig, { silent: true });
+        handleRunSync(syncConfig.autoMode || 'merge_with_deletes', { silent: true });
       }
     };
     runAuto();
     window.addEventListener('online', runAuto);
     return () => window.removeEventListener('online', runAuto);
-  }, [ready, syncConfig.autoSync, syncConfig.url, syncConfig.anonKey, syncConfig.workspaceKey, syncConfig.autoMode]);
+  }, [ready, user?.id, syncConfig.autoSync, syncConfig.autoMode]);
 
   const goView = (v) => {
     if (v === view) return;
@@ -291,7 +292,7 @@ export default function App() {
         view={view}
         onView={goView}
         savedCount={costings.length}
-        syncConfigured={isSyncConfigured(syncConfig)}
+        syncConfigured={Boolean(user)}
         syncing={syncing}
         onOpenSync={() => setSyncOpen(true)}
         onOpenLibrary={() => setLibraryOpen(true)}
@@ -346,10 +347,15 @@ export default function App() {
       )}
       {syncOpen && (
         <CloudSyncModal
+          user={user}
           config={syncConfig}
           syncing={syncing}
           onSaveConfig={handleSaveSyncConfig}
           onRunSync={handleRunSync}
+          onSignOut={async () => {
+            setSyncOpen(false);
+            await signOut();
+          }}
           onClose={() => setSyncOpen(false)}
         />
       )}

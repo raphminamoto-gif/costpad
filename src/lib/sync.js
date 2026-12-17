@@ -1,24 +1,13 @@
 /**
- * Zero-dependency Supabase Cloud Sync engine (works identically on PC Web & Android APK).
+ * Authenticated Supabase Cloud Sync engine (works identically on PC Web & Android APK).
+ * Protected by Postgres RLS: each signed-in user can only read/write their own rows.
+ *
  * Supports 4 explicit sync modes:
  *   - 'merge'              : Smart Merge (add new from both, keep newer edit, never delete)
  *   - 'merge_with_deletes' : Two-Way Sync (add, update newer, AND propagate removals via tombstones)
  *   - 'push'               : Overwrite Cloud with This Device
  *   - 'pull'               : Overwrite This Device with Cloud
  */
-
-export const SYNC_SQL = `create table if not exists costpad_sync (
-  workspace_key text primary key,
-  payload jsonb not null,
-  updated_at timestamptz not null default now()
-);
-
-alter table costpad_sync enable row level security;
-
-create policy "Allow CostPad sync"
-  on costpad_sync for all
-  using (true)
-  with check (true);`;
 
 const BUCKETS = ['costings', 'clients', 'library', 'descriptions'];
 
@@ -116,89 +105,49 @@ export function mergeBundles(local, remote, mode = 'merge_with_deletes') {
   };
 }
 
-const cleanBaseUrl = (url) => String(url || '').trim().replace(/\/+$/, '');
-
-export function isSyncConfigured(cfg) {
-  return Boolean(cleanBaseUrl(cfg?.url) && String(cfg?.anonKey || '').trim() && String(cfg?.workspaceKey || '').trim());
-}
-
-const headersFor = (cfg, extra = {}) => ({
-  apikey: String(cfg.anonKey).trim(),
-  Authorization: `Bearer ${String(cfg.anonKey).trim()}`,
-  'Content-Type': 'application/json',
-  ...extra,
-});
-
-async function parseError(res) {
-  try {
-    const body = await res.json();
-    if (body?.message) return body.message;
-    if (body?.hint) return body.hint;
-  } catch {
-    // ignore JSON parse failure
-  }
-  return `HTTP ${res.status} ${res.statusText}`;
-}
-
-export async function fetchRemoteBundle(cfg) {
-  if (!isSyncConfigured(cfg)) throw new Error('Enter your Supabase URL, Anon Key, and Workspace Key first.');
-  const base = cleanBaseUrl(cfg.url);
-  const key = encodeURIComponent(String(cfg.workspaceKey).trim());
-  const res = await fetch(`${base}/rest/v1/costpad_sync?workspace_key=eq.${key}&select=payload,updated_at`, {
-    method: 'GET',
-    headers: headersFor(cfg),
-  });
-  if (!res.ok) {
-    const msg = await parseError(res);
-    if (res.status === 404 || /costpad_sync/i.test(msg)) {
-      throw new Error('Table "costpad_sync" not found. Run the SQL snippet in your Supabase SQL Editor first.');
-    }
-    throw new Error(`Could not read cloud data: ${msg}`);
-  }
-  const rows = await res.json();
-  if (!Array.isArray(rows) || rows.length === 0) return null;
-  return rows[0].payload ?? null;
-}
-
-export async function pushRemoteBundle(cfg, bundle) {
-  if (!isSyncConfigured(cfg)) throw new Error('Enter your Supabase URL, Anon Key, and Workspace Key first.');
-  const base = cleanBaseUrl(cfg.url);
-  const res = await fetch(`${base}/rest/v1/costpad_sync?on_conflict=workspace_key`, {
-    method: 'POST',
-    headers: headersFor(cfg, { Prefer: 'resolution=merge-duplicates,return=minimal' }),
-    body: JSON.stringify({
-      workspace_key: String(cfg.workspaceKey).trim(),
-      payload: bundle,
-      updated_at: new Date().toISOString(),
-    }),
-  });
-  if (!res.ok) {
-    const msg = await parseError(res);
-    throw new Error(`Could not save to cloud: ${msg}`);
-  }
-}
-
 /**
- * Full sync cycle: fetches remote, merges according to `mode`, pushes if needed,
- * and returns `{ nextLocal, hadRemote, stats }`.
+ * Full authenticated sync cycle against `public.costpad_sync` via Supabase JS.
  */
-export async function executeCloudSync(cfg, localBundle, mode = 'merge_with_deletes') {
+export async function executeCloudSync(userId, localBundle, mode = 'merge_with_deletes', workspaceKey = 'default') {
+  if (!userId) throw new Error('Please sign in to sync your data.');
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     throw new Error('You are currently offline. Connect to the internet to sync.');
   }
 
+  const { supabase } = await import('./supabase.js');
+  const key = String(workspaceKey || 'default').trim() || 'default';
+
   let remote = null;
   if (mode !== 'push') {
-    remote = await fetchRemoteBundle(cfg);
+    const { data, error } = await supabase
+      .from('costpad_sync')
+      .select('payload, updated_at')
+      .eq('user_id', userId)
+      .eq('workspace_key', key)
+      .maybeSingle();
+
+    if (error) throw new Error(`Could not read cloud data: ${error.message}`);
+    remote = data?.payload ?? null;
     if (mode === 'pull' && !remote) {
-      throw new Error('No cloud backup found for this Workspace Key yet. Push from one device first.');
+      throw new Error('No cloud backup found for this account yet. Sync or Push from one device first.');
     }
   }
 
   const { nextLocal, nextRemote, stats } = mergeBundles(localBundle, remote, mode);
 
   if (mode !== 'pull') {
-    await pushRemoteBundle(cfg, nextRemote);
+    const { error } = await supabase
+      .from('costpad_sync')
+      .upsert(
+        {
+          user_id: userId,
+          workspace_key: key,
+          payload: nextRemote,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id,workspace_key' },
+      );
+    if (error) throw new Error(`Could not save to cloud: ${error.message}`);
   }
 
   return { nextLocal, hadRemote: Boolean(remote), stats };

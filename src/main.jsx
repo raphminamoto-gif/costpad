@@ -1,10 +1,16 @@
-import React from 'react';
+import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import './index.css';
+import { AuthProvider } from './context/AuthContext.jsx';
+import AuthGate from './components/AuthGate.jsx';
 import App from './App.jsx';
+import './index.css';
 
 createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
+  <StrictMode>
+    <AuthProvider>
+      <AuthGate>
+        <App />
+      </AuthGate>
+    </AuthProvider>
+  </StrictMode>,
 );

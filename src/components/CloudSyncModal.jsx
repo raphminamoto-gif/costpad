@@ -1,20 +1,17 @@
 import { useState } from 'react';
 import {
   AlertTriangle,
-  Check,
   CheckCircle2,
-  ChevronDown,
   Cloud,
   CloudDownload,
   CloudOff,
   CloudUpload,
-  Copy,
   GitMerge,
+  LogOut,
   RefreshCw,
-  Trash2,
+  User,
   X,
 } from 'lucide-react';
-import { isSyncConfigured, SYNC_SQL } from '../lib/sync.js';
 
 const fmtTime = (iso) => {
   if (!iso) return 'Never';
@@ -25,53 +22,23 @@ const fmtTime = (iso) => {
 };
 
 /**
- * Cloud Sync modal (Supabase): lets the user connect PC Web & Android APK,
- * toggle Auto-Sync when online, and choose Merge / Sync Removals / Overwrite Cloud / Overwrite Local.
+ * Authenticated Cloud Sync & Account modal.
+ * Signed-in users sync automatically across PC Web & Android APK via Supabase RLS.
  */
-export default function CloudSyncModal({ config, syncing, onSaveConfig, onRunSync, onClose }) {
+export default function CloudSyncModal({ user, config, syncing, onSaveConfig, onRunSync, onSignOut, onClose }) {
   const [form, setForm] = useState({
-    url: config.url ?? '',
-    anonKey: config.anonKey ?? '',
-    workspaceKey: config.workspaceKey || 'minamoto-main',
     autoSync: config.autoSync !== false,
     autoMode: config.autoMode || 'merge_with_deletes',
   });
-  const [showSetup, setShowSetup] = useState(!isSyncConfigured(config));
-  const [copiedSql, setCopiedSql] = useState(false);
   const [status, setStatus] = useState(null); // { ok: boolean, message: string }
 
-  const configured = isSyncConfigured(form);
   const online = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
 
-  const saveCfg = (e) => {
-    e?.preventDefault();
-    const saved = onSaveConfig(form);
-    setStatus({ ok: true, message: 'Cloud Sync settings saved.' });
-    if (isSyncConfigured(saved)) setShowSetup(false);
-  };
-
   const triggerSync = async (mode, confirmMsg) => {
-    if (!configured) {
-      setShowSetup(true);
-      setStatus({ ok: false, message: 'Enter your Supabase URL, Anon Key, and Workspace Key below first.' });
-      return;
-    }
     if (confirmMsg && !window.confirm(confirmMsg)) return;
-    // Save any edited fields first so sync uses them immediately
-    onSaveConfig(form);
     setStatus(null);
-    const res = await onRunSync(mode, form);
+    const res = await onRunSync(mode);
     setStatus(res);
-  };
-
-  const copySql = async () => {
-    try {
-      await navigator.clipboard.writeText(SYNC_SQL);
-      setCopiedSql(true);
-      setTimeout(() => setCopiedSql(false), 2000);
-    } catch {
-      window.prompt('Copy this SQL into your Supabase SQL Editor:', SYNC_SQL);
-    }
   };
 
   return (
@@ -83,7 +50,7 @@ export default function CloudSyncModal({ config, syncing, onSaveConfig, onRunSyn
           <div className="flex items-center gap-2">
             {online ? <Cloud size={18} className="text-emerald-600" /> : <CloudOff size={18} className="text-slate-400" />}
             <div>
-              <h2 className="text-base font-extrabold">Cloud Sync (PC ↔ Phone)</h2>
+              <h2 className="text-base font-extrabold">Cloud Sync &amp; Account</h2>
               <p className="text-[11px] text-slate-500">
                 {online ? 'Online' : 'Offline'} · Last synced: <b>{fmtTime(config.lastSyncedAt)}</b>
               </p>
@@ -95,6 +62,26 @@ export default function CloudSyncModal({ config, syncing, onSaveConfig, onRunSyn
         </header>
 
         <div className="flex-1 space-y-4 overflow-y-auto p-4">
+          {/* Signed-in Account Card */}
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-900 text-amber-400">
+                <User size={15} />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Signed in as</div>
+                <div className="truncate text-xs font-extrabold text-slate-900">{user?.email || 'Account'}</div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="btn btn-outline btn-sm shrink-0 text-red-700 hover:bg-red-50"
+            >
+              <LogOut size={14} /> Sign Out
+            </button>
+          </div>
+
           {status && (
             <div
               className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-xs font-semibold ${
@@ -108,10 +95,10 @@ export default function CloudSyncModal({ config, syncing, onSaveConfig, onRunSyn
             </div>
           )}
 
-          {/* Sync Actions */}
+          {/* 4 Sync Modes */}
           <section className="space-y-2">
             <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-              Choose How to Sync Now
+              Sync Now (PC ↔ Phone)
             </h3>
 
             <button
@@ -174,7 +161,7 @@ export default function CloudSyncModal({ config, syncing, onSaveConfig, onRunSyn
                 onClick={() =>
                   triggerSync(
                     'pull',
-                    'Overwrite this device with Cloud? Unsaved local items not in the cloud will be replaced.',
+                    'Overwrite this device with Cloud? Local items not in the cloud will be replaced.',
                   )
                 }
                 className="flex flex-col items-start gap-1 rounded-xl border border-red-200 bg-white p-3 text-left hover:border-red-400 hover:bg-red-50/40 disabled:opacity-50"
@@ -190,7 +177,7 @@ export default function CloudSyncModal({ config, syncing, onSaveConfig, onRunSyn
           </section>
 
           {/* Auto-Sync Setting */}
-          <section className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2.5">
+          <section className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3">
             <label className="flex cursor-pointer items-start gap-2.5">
               <input
                 type="checkbox"
@@ -204,7 +191,7 @@ export default function CloudSyncModal({ config, syncing, onSaveConfig, onRunSyn
               />
               <span className="text-xs leading-snug">
                 <b className="block text-slate-900">Auto-sync whenever this device connects to the internet</b>
-                <span className="text-slate-600">Automatically syncs on startup and when Wi-Fi / mobile data reconnects.</span>
+                <span className="text-slate-600">Automatically syncs on sign-in, startup, and when Wi-Fi / mobile data reconnects.</span>
               </span>
             </label>
 
@@ -224,76 +211,6 @@ export default function CloudSyncModal({ config, syncing, onSaveConfig, onRunSyn
                   <option value="merge">Smart Merge (Add &amp; Update only — never delete)</option>
                 </select>
               </div>
-            )}
-          </section>
-
-          {/* Supabase Connection Setup */}
-          <section className="rounded-xl border border-slate-200">
-            <button
-              type="button"
-              onClick={() => setShowSetup((s) => !s)}
-              className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs font-extrabold uppercase tracking-wider text-slate-700"
-            >
-              <span>Supabase Connection Setup {configured ? '✓' : '(Required once)'}</span>
-              <ChevronDown size={15} className={`transition-transform ${showSetup ? 'rotate-180' : ''}`} />
-            </button>
-
-            {showSetup && (
-              <form onSubmit={saveCfg} className="space-y-3 border-t border-slate-200 p-3.5">
-                <div className="rounded-lg bg-slate-900 p-2.5 text-[11px] text-slate-200">
-                  <div className="mb-1.5 flex items-center justify-between gap-2">
-                    <span className="font-bold text-amber-300">Step 1: Run this once in Supabase → SQL Editor</span>
-                    <button
-                      type="button"
-                      onClick={copySql}
-                      className="inline-flex items-center gap-1 rounded bg-slate-700 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-slate-600"
-                    >
-                      {copiedSql ? <Check size={11} /> : <Copy size={11} />} {copiedSql ? 'Copied' : 'Copy SQL'}
-                    </button>
-                  </div>
-                  <pre className="overflow-x-auto font-mono text-[10px] leading-relaxed text-slate-300">{SYNC_SQL}</pre>
-                </div>
-
-                <div>
-                  <label className="label" htmlFor="sync-url">Supabase Project URL</label>
-                  <input
-                    id="sync-url"
-                    type="url"
-                    className="input text-xs"
-                    placeholder="https://your-project-id.supabase.co"
-                    value={form.url}
-                    onChange={(e) => setForm({ ...form, url: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label className="label" htmlFor="sync-key">Supabase Anon Public Key</label>
-                  <input
-                    id="sync-key"
-                    type="password"
-                    className="input text-xs font-mono"
-                    placeholder="eyJhbGciOiJIUzI1NiIs..."
-                    value={form.anonKey}
-                    onChange={(e) => setForm({ ...form, anonKey: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label className="label" htmlFor="sync-ws">
-                    Workspace Key <span className="font-normal normal-case text-slate-500">(use the same key on PC &amp; phone)</span>
-                  </label>
-                  <input
-                    id="sync-ws"
-                    className="input text-xs font-semibold"
-                    placeholder="minamoto-main"
-                    value={form.workspaceKey}
-                    onChange={(e) => setForm({ ...form, workspaceKey: e.target.value })}
-                  />
-                </div>
-                <div className="flex justify-end">
-                  <button type="submit" className="btn btn-primary btn-sm">
-                    Save Connection
-                  </button>
-                </div>
-              </form>
             )}
           </section>
         </div>
