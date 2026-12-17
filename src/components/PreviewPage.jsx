@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
-import { ChevronDown, FileDown, FilePlus2, FileSpreadsheet, FileText, MoveHorizontal, Plus, Printer, Receipt, Ruler, Save, Scissors, Sigma, SlidersHorizontal } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Calculator, ChevronDown, FileDown, FilePlus2, FileSpreadsheet, FileText, Plus, Printer, Receipt, Ruler, Save, Scissors, Sigma, SlidersHorizontal } from 'lucide-react';
 import { computeCosting, lineTotal, toNum } from '../lib/calc.js';
 import { fmtDate, fmtNumber2, fmtPercent, fmtQty } from '../lib/format.js';
 import { isBlankRow, newConsumableRow, newLaborRow } from '../lib/factories.js';
@@ -1034,8 +1034,25 @@ export default function PreviewPage({ costing, dirty = false, isSaved = false, o
   const [showItems, setShowItems] = useState(false);
   const [savingPdf, setSavingPdf] = useState(false);
   const [openTool, setOpenTool] = useState(null); // null | 'rsc' | 'tooling' | 'summary'
-  const [mobileOptsOpen, setMobileOptsOpen] = useState(false);
+  const [openMenu, setOpenMenu] = useState(null); // null | 'calc' | 'options' | 'export'
+  const menuWrapRef = useRef(null);
   const sheetsRef = useRef(null);
+
+  useEffect(() => {
+    if (!openMenu) return;
+    const onDown = (e) => {
+      if (menuWrapRef.current && !menuWrapRef.current.contains(e.target)) setOpenMenu(null);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') setOpenMenu(null);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [openMenu]);
   const r = useMemo(() => computeCosting(costing, formulas), [costing, formulas]);
 
   const applyBoard = ({ W, L, outs }) => {
@@ -1349,69 +1366,29 @@ export default function PreviewPage({ costing, dirty = false, isSaved = false, o
   }
 
   return (
-    <div className="mx-auto max-w-[78rem] px-3 pb-24 pt-4 sm:px-6 lg:pb-10 print:max-w-none print:p-0">
-      <div className="no-print mb-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <h1 className="text-lg font-extrabold tracking-tight sm:text-xl">
-              {isSaved ? 'Edit costing' : 'New costing'}
-            </h1>
-            {dirty && (
-              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">
-                Unsaved changes
+    <div className="mx-auto max-w-[78rem] px-3 pb-10 pt-3 sm:px-6 print:max-w-none print:p-0">
+      {/* Sleek Single-Row Desktop Toolbar */}
+      <div ref={menuWrapRef} className="no-print mb-3 space-y-2.5">
+        <div className="card flex flex-wrap items-center justify-between gap-2.5 px-3 py-2">
+          {/* Left: Status + Compact View Switcher */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-1.5">
+              <span className="text-sm font-extrabold tracking-tight text-slate-900">
+                {isSaved ? 'Edit costing' : 'New costing'}
               </span>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {onNew && (
-              <button className="btn btn-ghost" onClick={onNew}>
-                <FilePlus2 size={16} /> New
-              </button>
-            )}
-            {onSave && (
-              <button className="btn btn-primary" onClick={onSave} data-testid="save-btn">
-                <Save size={16} /> Save
-              </button>
-            )}
-            <button
-              className="btn btn-outline"
-              onClick={handleExportExcel}
-              title="Download formatted Excel file (pre-sized, live formulas)"
-            >
-              <FileSpreadsheet size={16} className="text-emerald-700" /> Excel (.xlsx)
-            </button>
-            <button className="btn btn-outline" onClick={handleExportCsv}>
-              <FileDown size={16} /> CSV
-            </button>
-            <button
-              className="btn btn-outline"
-              onClick={handleSavePdf}
-              disabled={!hasVisibleSheet || savingPdf}
-              data-testid="save-pdf-btn"
-              title="Download the selected sheets directly as a PDF file"
-            >
-              <FileText size={16} className="text-rose-700" /> {savingPdf ? 'Saving PDF…' : 'Save as PDF'}
-            </button>
-            <button
-              className="btn btn-outline"
-              onClick={handlePrint}
-              disabled={!hasVisibleSheet}
-              data-testid="print-btn"
-              title="Send the selected sheets to your printer"
-            >
-              <Printer size={16} /> Print
-            </button>
-          </div>
-        </div>
+              {dirty && (
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                  Unsaved
+                </span>
+              )}
+            </div>
 
-        <div className="card space-y-3 p-3">
-          {/* Quick Print / Save Mode Selector */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-2.5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 text-xs font-bold uppercase tracking-wide text-slate-600">Print / Save:</span>
+            <div className="h-5 w-px bg-slate-200" />
+
+            <div className="inline-flex rounded-lg border border-slate-300 bg-slate-100 p-0.5">
               {[
                 {
-                  label: 'Both Forms (NPD + Costing)',
+                  label: 'Both',
                   active: !hideProfit && opts.showNpdForm !== false && opts.showCostingForm !== false,
                   apply: () => {
                     setHideProfit(false);
@@ -1419,7 +1396,7 @@ export default function PreviewPage({ costing, dirty = false, isSaved = false, o
                   },
                 },
                 {
-                  label: 'NPD Only',
+                  label: 'NPD',
                   active: !hideProfit && opts.showNpdForm !== false && opts.showCostingForm === false,
                   apply: () => {
                     setHideProfit(false);
@@ -1427,7 +1404,7 @@ export default function PreviewPage({ costing, dirty = false, isSaved = false, o
                   },
                 },
                 {
-                  label: 'Costing Only',
+                  label: 'Costing',
                   active: !hideProfit && opts.showNpdForm === false && opts.showCostingForm !== false,
                   apply: () => {
                     setHideProfit(false);
@@ -1435,7 +1412,7 @@ export default function PreviewPage({ costing, dirty = false, isSaved = false, o
                   },
                 },
                 {
-                  label: 'Client Quote',
+                  label: 'Quote',
                   active: hideProfit,
                   apply: () => toggleQuote(true),
                 },
@@ -1444,189 +1421,213 @@ export default function PreviewPage({ costing, dirty = false, isSaved = false, o
                   key={m.label}
                   type="button"
                   onClick={m.apply}
-                  className={`rounded-md border px-2.5 py-1 text-xs font-bold transition-colors ${m.active
-                      ? 'border-slate-900 bg-slate-900 text-white'
-                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                    }`}
+                  className={`rounded-md px-2.5 py-1 text-xs font-bold transition-colors ${
+                    m.active ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                  }`}
                 >
                   {m.label}
                 </button>
               ))}
             </div>
+          </div>
 
+          {/* Right: Calculators ▾ · Options ▾ · Export ▾ · New · Save */}
+          <div className="flex flex-wrap items-center gap-1.5">
             {!hideProfit && (
-              <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-700">
-                <div className="flex items-center gap-1.5" title="Matches Excel cell Q4 (blank = auto floor(W_in) + 2)">
-                  <label htmlFor="preview-roll-w">Carton Roll W (in):</label>
-                  <NumberField
-                    id="preview-roll-w"
-                    className="input input-num !w-20 !py-1 text-xs"
-                    placeholder={r.cartonRollIn > 0 ? `${r.cartonRollIn}"` : 'auto'}
-                    value={rollW}
-                    onChange={(v) => patchCarton({ rollWidthIn: v })}
-                  />
-                  {String(rollW) !== '' && (
-                    <button
-                      type="button"
-                      title="Switch back to auto whole number + 2"
-                      className="btn btn-ghost btn-sm !px-1.5 !py-0.5 text-[11px]"
-                      onClick={() => patchCarton({ rollWidthIn: '' })}
-                    >
-                      Auto
-                    </button>
-                  )}
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <label htmlFor="print-scale">Print scale:</label>
-                  <select
-                    id="print-scale"
-                    className="input !w-auto !py-1 text-xs"
-                    value={opts.scale ?? 100}
-                    onChange={(e) => patchOpts({ scale: Number(e.target.value) })}
-                  >
-                    <option value={80}>80%</option>
-                    <option value={90}>90%</option>
-                    <option value={95}>95%</option>
-                    <option value={100}>100%</option>
-                    <option value={105}>105%</option>
-                    <option value={110}>110%</option>
-                  </select>
-                </div>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setOpenMenu(openMenu === 'calc' ? null : 'calc')}
+                  className={`btn btn-sm ${openTool ? 'btn-accent' : 'btn-outline'}`}
+                >
+                  <Calculator size={14} /> Calculators <ChevronDown size={13} />
+                </button>
+                {openMenu === 'calc' && (
+                  <div className="absolute right-0 top-full z-50 mt-1.5 w-60 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+                    {[
+                      { id: 'rsc', label: 'RSC Box → Board Size', icon: Ruler },
+                      { id: 'tooling', label: 'Tooling (Die-cut Blade)', icon: Scissors },
+                      { id: 'summary', label: 'Pricing & Profit Summary', icon: Receipt },
+                    ].map((t) => {
+                      const Icon = t.icon;
+                      const active = openTool === t.id;
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => {
+                            setOpenTool(active ? null : t.id);
+                            setOpenMenu(null);
+                          }}
+                          className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold ${
+                            active ? 'bg-amber-100 text-slate-900' : 'text-slate-700 hover:bg-slate-100'
+                          }`}
+                        >
+                          <Icon size={14} className="text-amber-600" />
+                          <span>{t.label}</span>
+                          {active && <span className="ml-auto text-[10px] font-bold text-amber-800">Open</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
-          </div>
 
-          {/* Granular Section Checkboxes (collapsible on mobile phones) */}
-          <div className="sm:hidden">
-            <button
-              type="button"
-              onClick={() => setMobileOptsOpen((o) => !o)}
-              className="flex w-full items-center justify-between rounded-md bg-slate-100 px-2.5 py-1.5 text-xs font-bold text-slate-700"
-            >
-              <span className="inline-flex items-center gap-1.5">
-                <SlidersHorizontal size={13} /> Customize sections &amp; print options
-              </span>
-              <ChevronDown size={14} className={`transition-transform ${mobileOptsOpen ? 'rotate-180' : ''}`} />
-            </button>
-          </div>
-          <div className={`${mobileOptsOpen ? 'flex' : 'hidden'} flex-wrap items-center gap-x-5 gap-y-2 sm:flex`}>
-            {!hideProfit && (
-              <>
-                <Toggle
-                  checked={opts.showNpdForm !== false}
-                  onChange={(v) => patchOpts({ showNpdForm: v })}
-                  label="NPD Form (CSFO02-03A)"
-                />
-                <Toggle
-                  checked={opts.showCostingForm !== false}
-                  onChange={(v) => patchOpts({ showCostingForm: v })}
-                  label="Costing Form (EFO01-01A)"
-                />
-                {opts.showCostingForm !== false && (
-                  <>
-                    <Toggle
-                      checked={opts.showMaterialSpecs !== false}
-                      onChange={(v) => patchOpts({ showMaterialSpecs: v })}
-                      label="Material specs"
-                    />
-                    {mats.length > 0 && (
+            {/* Display & Print Options Popover */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setOpenMenu(openMenu === 'options' ? null : 'options')}
+                className={`btn btn-sm ${openMenu === 'options' ? 'btn-primary' : 'btn-outline'}`}
+              >
+                <SlidersHorizontal size={14} /> Options <ChevronDown size={13} />
+              </button>
+              {openMenu === 'options' && (
+                <div className="absolute right-0 top-full z-50 mt-1.5 w-72 space-y-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-xl">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                    Sections to Show &amp; Print
+                  </div>
+                  <div className="space-y-2">
+                    {!hideProfit ? (
+                      <>
+                        <Toggle checked={opts.showNpdForm !== false} onChange={(v) => patchOpts({ showNpdForm: v })} label="NPD Form (CSFO02-03A)" />
+                        <Toggle checked={opts.showCostingForm !== false} onChange={(v) => patchOpts({ showCostingForm: v })} label="Costing Form (EFO01-01A)" />
+                        {opts.showCostingForm !== false && (
+                          <>
+                            <Toggle checked={opts.showMaterialSpecs !== false} onChange={(v) => patchOpts({ showMaterialSpecs: v })} label="Material specs" />
+                            {mats.length > 0 && (
+                              <Toggle checked={opts.showExtraMaterials !== false} onChange={(v) => patchOpts({ showExtraMaterials: v })} label="Additional materials" />
+                            )}
+                            <Toggle checked={opts.showProcessGrid !== false} onChange={(v) => patchOpts({ showProcessGrid: v })} label="Process / Consumables / Others" />
+                            <Toggle checked={opts.showSignatories !== false} onChange={(v) => patchOpts({ showSignatories: v })} label="Signatories" />
+                            <Toggle checked={opts.showDocControl !== false} onChange={(v) => patchOpts({ showDocControl: v })} label="Form code / dates" />
+                            <Toggle checked={opts.showSuggestedMargin !== false} onChange={(v) => patchOpts({ showSuggestedMargin: v })} label="Suggested margin" />
+                          </>
+                        )}
+                      </>
+                    ) : (
                       <Toggle
-                        checked={opts.showExtraMaterials !== false}
-                        onChange={(v) => patchOpts({ showExtraMaterials: v })}
-                        label="Additional materials"
+                        checked={showItems}
+                        onChange={setShowItems}
+                        label="Show itemized lines"
+                        hint={showItems ? '⚠ Line items show your unit costs' : 'Materials, labor and overhead rows'}
                       />
                     )}
-                    <Toggle
-                      checked={opts.showProcessGrid !== false}
-                      onChange={(v) => patchOpts({ showProcessGrid: v })}
-                      label="Process / Consumables / Others"
-                    />
-                    <Toggle
-                      checked={opts.showSignatories !== false}
-                      onChange={(v) => patchOpts({ showSignatories: v })}
-                      label="Signatories"
-                    />
-                    <Toggle
-                      checked={opts.showDocControl !== false}
-                      onChange={(v) => patchOpts({ showDocControl: v })}
-                      label="Form code / dates"
-                    />
-                    <Toggle
-                      checked={opts.showSuggestedMargin !== false}
-                      onChange={(v) => patchOpts({ showSuggestedMargin: v })}
-                      label="Suggested margin"
-                    />
-                  </>
-                )}
-              </>
+                  </div>
+                  {!hideProfit && (
+                    <div className="flex items-center justify-between border-t border-slate-200 pt-2.5 text-xs font-semibold text-slate-700">
+                      <label htmlFor="print-scale">Print scale</label>
+                      <select
+                        id="print-scale"
+                        className="input !w-auto !py-1 text-xs"
+                        value={opts.scale ?? 100}
+                        onChange={(e) => patchOpts({ scale: Number(e.target.value) })}
+                      >
+                        <option value={80}>80%</option>
+                        <option value={90}>90%</option>
+                        <option value={95}>95%</option>
+                        <option value={100}>100%</option>
+                        <option value={105}>105%</option>
+                        <option value={110}>110%</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Export Dropdown (PDF · Print · Excel · CSV) */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setOpenMenu(openMenu === 'export' ? null : 'export')}
+                className={`btn btn-sm ${openMenu === 'export' ? 'btn-primary' : 'btn-outline'}`}
+              >
+                <FileDown size={14} /> {savingPdf ? 'Saving PDF…' : 'Export'} <ChevronDown size={13} />
+              </button>
+              {openMenu === 'export' && (
+                <div className="absolute right-0 top-full z-50 mt-1.5 w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+                  <button
+                    type="button"
+                    data-testid="save-pdf-btn"
+                    disabled={!hasVisibleSheet || savingPdf}
+                    onClick={() => {
+                      setOpenMenu(null);
+                      handleSavePdf();
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-40"
+                  >
+                    <FileText size={15} className="text-rose-700" /> Save as PDF
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="print-btn"
+                    disabled={!hasVisibleSheet}
+                    onClick={() => {
+                      setOpenMenu(null);
+                      handlePrint();
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-40"
+                  >
+                    <Printer size={15} className="text-slate-700" /> Print
+                  </button>
+                  <div className="my-1 border-t border-slate-200" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpenMenu(null);
+                      handleExportExcel();
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                  >
+                    <FileSpreadsheet size={15} className="text-emerald-700" /> Excel (.xlsx)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpenMenu(null);
+                      handleExportCsv();
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                  >
+                    <FileDown size={15} className="text-slate-600" /> CSV
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {onNew && (
+              <button className="btn btn-ghost btn-sm" onClick={onNew}>
+                <FilePlus2 size={15} /> New
+              </button>
             )}
-            {hideProfit && (
-              <Toggle
-                checked={showItems}
-                onChange={setShowItems}
-                label="Show itemized lines"
-                hint={showItems ? '⚠ Line items show your unit costs' : 'Materials, labor and overhead rows'}
-              />
+            {onSave && (
+              <button className="btn btn-primary btn-sm" onClick={onSave} data-testid="save-btn">
+                <Save size={15} /> Save
+              </button>
             )}
           </div>
         </div>
 
-        {!hideProfit && (
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Quick calculators:</span>
-                {[
-                  { id: 'rsc', label: 'RSC Box → Board Size', icon: Ruler },
-                  { id: 'tooling', label: 'Tooling (Die-cut Blade)', icon: Scissors },
-                  { id: 'summary', label: 'Pricing & Profit Summary', icon: Receipt },
-                ].map((t) => {
-                  const Icon = t.icon;
-                  const active = openTool === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => setOpenTool(active ? null : t.id)}
-                      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${active
-                          ? 'border-amber-500 bg-amber-100 text-slate-900'
-                          : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                        }`}
-                    >
-                      <Icon size={13} className="text-amber-600" /> {t.label}
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="text-xs text-slate-500">
-                Click any cell on the paper to edit · number cells accept <code>=105/300</code>
-              </p>
-            </div>
-
-            {openTool === 'rsc' && (
-              <RscBoardCard
-                box={costing.rscBox ?? { L: '', W: '', H: '' }}
-                specs={costing.materialSpecs}
-                onBox={(rscBox) => onChange?.((d) => ({ ...d, rscBox }))}
-                onApply={applyBoard}
-              />
-            )}
-            {openTool === 'tooling' && <ToolingCard r={r} {...toolingOps} />}
-            {openTool === 'summary' && (
-              <div className="card max-w-md p-4">
-                <SummaryPanel
-                  r={r}
-                  pricing={costing.pricing}
-                  onPricing={(p) => onChange?.((d) => ({ ...d, pricing: { ...d.pricing, ...p } }))}
-                  batchSize={costing.batchSize}
-                />
-              </div>
-            )}
-
-            <div className="flex items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-900 sm:hidden">
-              <MoveHorizontal size={14} className="shrink-0 text-amber-700" />
-              <span>Swipe left/right on the paper to view &amp; tap any cell to edit.</span>
-            </div>
+        {/* Expanded Calculator Panel (only when opened from Calculators ▾) */}
+        {!hideProfit && openTool === 'rsc' && (
+          <RscBoardCard
+            box={costing.rscBox ?? { L: '', W: '', H: '' }}
+            specs={costing.materialSpecs}
+            onBox={(rscBox) => onChange?.((d) => ({ ...d, rscBox }))}
+            onApply={applyBoard}
+          />
+        )}
+        {!hideProfit && openTool === 'tooling' && <ToolingCard r={r} {...toolingOps} />}
+        {!hideProfit && openTool === 'summary' && (
+          <div className="card max-w-md p-4">
+            <SummaryPanel
+              r={r}
+              pricing={costing.pricing}
+              onPricing={(p) => onChange?.((d) => ({ ...d, pricing: { ...d.pricing, ...p } }))}
+              batchSize={costing.batchSize}
+            />
           </div>
         )}
       </div>
