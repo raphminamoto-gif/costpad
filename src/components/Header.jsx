@@ -60,8 +60,8 @@ export default function Header({
           <span className="text-base font-extrabold tracking-tight">CostPad</span>
         </button>
 
-        {/* Desktop Navigation (md+) */}
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
+        {/* Desktop Navigation (lg+) */}
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
           <Tab testId="nav-paper" active={view === 'paper'} onClick={() => onView('paper')} icon={FilePenLine} label="Costing paper" />
           <Tab testId="nav-saved" active={view === 'saved'} onClick={() => onView('saved')} icon={FolderOpen} label="Saved" badge={savedCount} />
           <Tab testId="nav-library" active={false} onClick={onOpenLibrary} icon={BookOpen} label="Items" />
@@ -88,8 +88,8 @@ export default function Header({
           </button>
         </nav>
 
-        {/* Clean, Uncluttered Mobile Header (<md) */}
-        <div className="flex items-center gap-1.5 md:hidden">
+        {/* Clean, Uncluttered Mobile & Tablet Portrait Header (<lg) */}
+        <div className="flex items-center gap-1.5 lg:hidden">
           <button
             type="button"
             onClick={() => runAndClose(() => onView(view === 'saved' ? 'paper' : 'saved'))}
@@ -128,13 +128,13 @@ export default function Header({
         </div>
       </div>
 
-      {/* Mobile Slide-Down Menu Drawer */}
+      {/* Mobile & Tablet Slide-Down Menu Drawer */}
       {menuOpen && (
         <>
-          <div className="animate-fade-in fixed inset-0 top-14 z-30 bg-slate-900/50 backdrop-blur-[2px] md:hidden" onClick={() => setMenuOpen(false)} />
+          <div className="animate-fade-in fixed inset-0 top-14 z-30 bg-slate-900/50 backdrop-blur-[2px] lg:hidden" onClick={() => setMenuOpen(false)} />
           <nav
             aria-label="Mobile menu"
-            className="animate-slide-down relative z-40 border-t border-slate-800 bg-slate-900 px-3 pb-4 pt-2 shadow-xl md:hidden"
+            className="animate-slide-down relative z-40 border-t border-slate-800 bg-slate-900 px-3 pb-4 pt-2 shadow-xl lg:hidden"
           >
             <div className="grid gap-1">
               {[

@@ -1041,7 +1041,7 @@ export default function PreviewPage({
   onOpenFormulas,
 }) {
   const { settings, money, symbol, formulas } = useApp();
-  const isDesktop = useMediaQuery('(min-width: 768px)');
+  const isDesktop = useMediaQuery('(min-width: 1024px) and (min-height: 500px)');
   const [mobileTab, setMobileTab] = useState('paper'); // 'npd' | 'costing' | 'paper' | 'export'
   const [hideProfit, setHideProfit] = useState(false);
   const [showItems, setShowItems] = useState(false);

@@ -90,8 +90,8 @@ body { @apply bg-slate-100 text-slate-900 antialiased; font-family: var(--font-s
   }
 }
 
-/* Prevent iOS Safari auto-zoom & keep focused inputs safely centered between header and bottom bar */
-@media (max-width: 767px) {
+/* Prevent iOS Safari auto-zoom & keep focused inputs safely centered on phones, rotated phones & portrait tablets */
+@media (max-width: 1023px), (max-height: 499px) {
   .input { font-size: 16px; }
   input, textarea, select {
     scroll-margin-top: 76px;

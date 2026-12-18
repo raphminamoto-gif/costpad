@@ -250,7 +250,7 @@ function MobileFitPaper({ children }) {
         style={{
           touchAction: 'pan-x pan-y',
           WebkitOverflowScrolling: 'touch',
-          maxHeight: isZoomed || pinching ? '76vh' : undefined,
+          maxHeight: isZoomed || pinching ? 'max(240px, calc(100dvh - 190px))' : undefined,
           height: !isZoomed && !pinching && innerH ? `${Math.ceil(innerH * scale) + 16}px` : undefined,
         }}
       >
@@ -496,7 +496,7 @@ export default function MobileCostingWorkspace({
   const quotedDisplay = String(costing.quotedPrice ?? '').trim() !== '' ? toNum(costing.quotedPrice) : r.netPrice;
 
   return (
-    <div className="no-print mx-auto max-w-xl px-3 pb-28 pt-3">
+    <div className="no-print mx-auto max-w-3xl px-3 pb-28 pt-3 sm:px-5">
       {/* Title + New button */}
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="min-w-0">
@@ -1466,7 +1466,7 @@ export default function MobileCostingWorkspace({
           paddingBottom: isTyping ? '0.375rem' : 'max(0.6rem, env(safe-area-inset-bottom))',
         }}
       >
-        <div className="mx-auto flex max-w-xl items-center justify-between gap-2">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-3.5">
             <div className="min-w-0">
               <div className="text-[10px] font-bold uppercase text-slate-500">Based Cost</div>
