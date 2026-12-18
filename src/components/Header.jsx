@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookOpen, Building2, Cloud, FilePenLine, FolderOpen, Menu, Settings, Sigma, X } from 'lucide-react';
+import { BookOpen, Building2, Cloud, FilePenLine, FolderOpen, Menu, Moon, Settings, Sigma, Sun, X } from 'lucide-react';
 import appIconUrl from '../assets/app-icon.png';
 
 const Tab = ({ active, onClick, icon: Icon, label, badge, testId }) => (
@@ -26,6 +26,8 @@ export default function Header({
   view,
   onView,
   savedCount,
+  darkMode = false,
+  onToggleDark,
   syncConfigured,
   syncing,
   onOpenSync,
@@ -78,6 +80,17 @@ export default function Header({
               <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-emerald-400" />
             )}
           </button>
+          {onToggleDark && (
+            <button
+              type="button"
+              onClick={onToggleDark}
+              aria-label={darkMode ? 'Switch to light mode' : 'Switch to night mode'}
+              title={darkMode ? 'Light mode' : 'Night mode'}
+              className="rounded-md p-2 text-slate-200 transition-all duration-150 hover:bg-slate-700 active:scale-95"
+            >
+              {darkMode ? <Sun size={18} className="text-amber-400" /> : <Moon size={18} />}
+            </button>
+          )}
           <button
             onClick={onOpenSettings}
             aria-label="Settings"
@@ -116,6 +129,17 @@ export default function Header({
             )}
           </button>
 
+          {onToggleDark && (
+            <button
+              type="button"
+              onClick={onToggleDark}
+              aria-label={darkMode ? 'Switch to light mode' : 'Switch to night mode'}
+              className="rounded-lg bg-slate-800 p-2 text-slate-200 transition-all duration-150 active:scale-95"
+            >
+              {darkMode ? <Sun size={17} className="text-amber-400" /> : <Moon size={17} />}
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setMenuOpen((o) => !o)}
@@ -144,6 +168,7 @@ export default function Header({
                 { icon: Building2, label: 'Client Directory', onClick: onOpenClients },
                 { icon: Sigma, label: 'Formulas', onClick: onOpenFormulas },
                 { icon: Cloud, label: 'Cloud Sync & Account', onClick: onOpenSync },
+                { icon: darkMode ? Sun : Moon, label: darkMode ? 'Switch to Light Mode' : 'Switch to Night Mode', onClick: onToggleDark },
                 { icon: Settings, label: 'Settings', onClick: onOpenSettings },
               ].map((item) => {
                 const Icon = item.icon;

@@ -42,8 +42,24 @@ export default function App() {
   const [syncOpen, setSyncOpen] = useState(false);
   const [syncConfig, setSyncConfig] = useState(() => repository.sync.getConfig());
   const [syncing, setSyncing] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => {
+    try {
+      return localStorage.getItem('costpad:v1:theme') === 'dark';
+    } catch {
+      return false;
+    }
+  });
   const [toast, setToast] = useState(null);
   const toastTimer = useRef(null);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode);
+    try {
+      localStorage.setItem('costpad:v1:theme', darkMode ? 'dark' : 'light');
+    } catch {
+      // ignore storage errors
+    }
+  }, [darkMode]);
 
   const notify = useCallback((message) => {
     setToast(message);
@@ -402,6 +418,8 @@ export default function App() {
         view={view}
         onView={goView}
         savedCount={costings.length}
+        darkMode={darkMode}
+        onToggleDark={() => setDarkMode((d) => !d)}
         syncConfigured={Boolean(user)}
         syncing={syncing}
         onOpenSync={() => setSyncOpen(true)}

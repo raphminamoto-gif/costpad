@@ -170,3 +170,125 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ==================== NIGHT MODE (Dark Workspace · Pure White Paper) ==================== */
+html.dark {
+  color-scheme: dark;
+}
+html.dark body {
+  background-color: #0b1120;
+  color: #f1f5f9;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+/* Cards, modals, drawers & popovers outside printable paper sheets */
+html.dark .card:not(.print-sheet),
+html.dark [role="dialog"] aside,
+html.dark [role="dialog"] > div.bg-white,
+html.dark [role="listbox"],
+html.dark .dark-surface {
+  background-color: #111827 !important;
+  border-color: #1e293b !important;
+  color: #f1f5f9 !important;
+}
+
+/* Dropdown popovers on the desktop toolbar */
+html.dark .shadow-xl.bg-white:not(.print-sheet) {
+  background-color: #111827 !important;
+  border-color: #334155 !important;
+  color: #f1f5f9 !important;
+}
+
+/* Inputs & labels outside paper sheets */
+html.dark .input:not(.print-sheet .input) {
+  background-color: #0f172a !important;
+  border-color: #334155 !important;
+  color: #f8fafc !important;
+}
+html.dark .input:not(.print-sheet .input)::placeholder {
+  color: #64748b !important;
+}
+html.dark .label:not(.print-sheet .label) {
+  color: #94a3b8 !important;
+}
+
+/* Buttons in night mode */
+html.dark .btn-outline {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #f1f5f9 !important;
+}
+html.dark .btn-outline:hover {
+  background-color: #334155 !important;
+}
+html.dark .btn-ghost {
+  color: #cbd5e1 !important;
+}
+html.dark .btn-ghost:hover {
+  background-color: #1e293b !important;
+}
+html.dark .btn-primary {
+  background-color: #f59e0b !important;
+  color: #0f172a !important;
+}
+html.dark .btn-primary:hover {
+  background-color: #fbbf24 !important;
+}
+html.dark .btn-danger {
+  color: #fca5a5 !important;
+}
+html.dark .btn-danger:hover {
+  background-color: rgba(239, 68, 68, 0.15) !important;
+}
+
+/* Secondary backgrounds, borders & text outside printable paper & amber highlights */
+html.dark .bg-slate-50:not(.print-sheet):not(.print-sheet *),
+html.dark .bg-slate-100:not(.print-sheet):not(.print-sheet *),
+html.dark .bg-slate-200\/70:not(.print-sheet):not(.print-sheet *) {
+  background-color: #1e293b;
+}
+html.dark .border-slate-200:not(.print-sheet):not(.print-sheet *),
+html.dark .border-slate-300:not(.print-sheet):not(.print-sheet *) {
+  border-color: #334155;
+}
+html.dark .text-slate-900:not(.print-sheet):not(.print-sheet *):not(.bg-amber-500):not(.bg-amber-400):not(.bg-amber-100):not(.bg-amber-500 *),
+html.dark .text-slate-800:not(.print-sheet):not(.print-sheet *):not(.bg-amber-500):not(.bg-amber-400):not(.bg-amber-100):not(.bg-amber-500 *) {
+  color: #f1f5f9;
+}
+html.dark .text-slate-700:not(.print-sheet):not(.print-sheet *):not(.bg-amber-100),
+html.dark .text-slate-600:not(.print-sheet):not(.print-sheet *):not(.bg-amber-100) {
+  color: #cbd5e1;
+}
+html.dark .text-slate-500:not(.print-sheet):not(.print-sheet *) {
+  color: #94a3b8;
+}
+
+/* Sticky mobile bottom bar & paper outer desk */
+html.dark .fit-paper-outer {
+  background-color: #0f172a !important;
+  border-color: #334155 !important;
+}
+html.dark .bg-white\/95 {
+  background-color: rgba(15, 23, 42, 0.96) !important;
+  border-color: #334155 !important;
+}
+
+/* Keep the A4 Paper Sheet pure white & crisp ink even in Night Mode */
+html.dark .print-sheet {
+  color-scheme: light;
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #475569 !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45) !important;
+}
+html.dark .print-sheet .sheet-input {
+  color: #0f172a;
+}
+
+/* Never apply night mode when printing or exporting PDF */
+@media print {
+  html.dark, html.dark body {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+  }
+}
