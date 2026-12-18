@@ -181,51 +181,72 @@ html.dark body {
   transition: background-color 200ms ease, color 200ms ease;
 }
 
-/* Cards, modals, drawers & popovers outside printable paper sheets */
+/* Cards, white containers (like Undo/Redo pill, zoom buttons), modals, drawers & popovers outside paper */
+html.dark .bg-white:not(.print-sheet):not(.print-sheet *),
 html.dark .card:not(.print-sheet),
 html.dark [role="dialog"] aside,
 html.dark [role="dialog"] > div.bg-white,
-html.dark [role="listbox"],
+html.dark [role="listbox"]:not(.print-sheet *),
 html.dark .dark-surface {
   background-color: #111827 !important;
-  border-color: #1e293b !important;
-  color: #f1f5f9 !important;
+  border-color: #334155 !important;
+  color: #f8fafc !important;
 }
 
 /* Dropdown popovers on the desktop toolbar */
-html.dark .shadow-xl.bg-white:not(.print-sheet) {
+html.dark .shadow-xl.bg-white:not(.print-sheet):not(.print-sheet *) {
   background-color: #111827 !important;
   border-color: #334155 !important;
-  color: #f1f5f9 !important;
+  color: #f8fafc !important;
 }
 
-/* Inputs & labels outside paper sheets */
-html.dark .input:not(.print-sheet .input) {
+/* Hover & active states inside dark dropdown menus and lists */
+html.dark .hover\:bg-slate-100:hover:not(.print-sheet):not(.print-sheet *),
+html.dark .hover\:bg-slate-50:hover:not(.print-sheet):not(.print-sheet *),
+html.dark .hover\:bg-white:hover:not(.print-sheet):not(.print-sheet *),
+html.dark .hover\:bg-white\/70:hover:not(.print-sheet):not(.print-sheet *) {
+  background-color: #1e293b !important;
+  color: #f8fafc !important;
+}
+html.dark .bg-amber-100:not(.print-sheet):not(.print-sheet *) {
+  background-color: rgba(245, 158, 11, 0.22) !important;
+  color: #fde68a !important;
+}
+html.dark .bg-amber-50:not(.print-sheet):not(.print-sheet *),
+html.dark .bg-blue-50\/70:not(.print-sheet):not(.print-sheet *) {
+  background-color: rgba(30, 41, 59, 0.9) !important;
+}
+
+/* Inputs, native selects & options outside paper sheets */
+html.dark .input:not(.print-sheet *),
+html.dark select:not(.print-sheet *),
+html.dark option:not(.print-sheet *) {
   background-color: #0f172a !important;
   border-color: #334155 !important;
   color: #f8fafc !important;
 }
-html.dark .input:not(.print-sheet .input)::placeholder {
+html.dark .input:not(.print-sheet *)::placeholder {
   color: #64748b !important;
 }
-html.dark .label:not(.print-sheet .label) {
-  color: #94a3b8 !important;
+html.dark .label:not(.print-sheet *) {
+  color: #cbd5e1 !important;
 }
 
 /* Buttons in night mode */
 html.dark .btn-outline {
   background-color: #1e293b !important;
-  border-color: #334155 !important;
-  color: #f1f5f9 !important;
+  border-color: #475569 !important;
+  color: #f8fafc !important;
 }
 html.dark .btn-outline:hover {
   background-color: #334155 !important;
 }
 html.dark .btn-ghost {
-  color: #cbd5e1 !important;
+  color: #e2e8f0 !important;
 }
 html.dark .btn-ghost:hover {
   background-color: #1e293b !important;
+  color: #ffffff !important;
 }
 html.dark .btn-primary {
   background-color: #f59e0b !important;
@@ -238,30 +259,43 @@ html.dark .btn-danger {
   color: #fca5a5 !important;
 }
 html.dark .btn-danger:hover {
-  background-color: rgba(239, 68, 68, 0.15) !important;
+  background-color: rgba(239, 68, 68, 0.18) !important;
 }
 
-/* Secondary backgrounds, borders & text outside printable paper & amber highlights */
+/* Secondary backgrounds, borders, dividers & text outside printable paper & amber highlights */
 html.dark .bg-slate-50:not(.print-sheet):not(.print-sheet *),
 html.dark .bg-slate-100:not(.print-sheet):not(.print-sheet *),
 html.dark .bg-slate-200\/70:not(.print-sheet):not(.print-sheet *) {
   background-color: #1e293b;
 }
+html.dark .bg-slate-200:not(.print-sheet):not(.print-sheet *) {
+  background-color: #334155;
+}
 html.dark .border-slate-200:not(.print-sheet):not(.print-sheet *),
 html.dark .border-slate-300:not(.print-sheet):not(.print-sheet *) {
   border-color: #334155;
 }
-html.dark .text-slate-900:not(.print-sheet):not(.print-sheet *):not(.bg-amber-500):not(.bg-amber-400):not(.bg-amber-100):not(.bg-amber-500 *),
-html.dark .text-slate-800:not(.print-sheet):not(.print-sheet *):not(.bg-amber-500):not(.bg-amber-400):not(.bg-amber-100):not(.bg-amber-500 *) {
-  color: #f1f5f9;
+html.dark .text-slate-900:not(.print-sheet):not(.print-sheet *):not(.bg-amber-500):not(.bg-amber-400):not(.bg-amber-100):not(.bg-amber-500 *):not(.btn-primary):not(.btn-primary *):not(.btn-accent):not(.btn-accent *),
+html.dark .text-slate-800:not(.print-sheet):not(.print-sheet *):not(.bg-amber-500):not(.bg-amber-400):not(.bg-amber-100):not(.bg-amber-500 *):not(.btn-primary):not(.btn-primary *):not(.btn-accent):not(.btn-accent *) {
+  color: #f8fafc;
 }
 html.dark .text-slate-700:not(.print-sheet):not(.print-sheet *):not(.bg-amber-100),
 html.dark .text-slate-600:not(.print-sheet):not(.print-sheet *):not(.bg-amber-100) {
-  color: #cbd5e1;
+  color: #e2e8f0;
 }
 html.dark .text-slate-500:not(.print-sheet):not(.print-sheet *) {
-  color: #94a3b8;
+  color: #cbd5e1;
 }
+
+/* Brighten colored icons & badges in dark mode for crisp legibility */
+html.dark .text-rose-700:not(.print-sheet *) { color: #fb7185 !important; }
+html.dark .text-emerald-700:not(.print-sheet *),
+html.dark .text-emerald-600:not(.print-sheet *) { color: #34d399 !important; }
+html.dark .text-amber-800:not(.print-sheet *),
+html.dark .text-amber-700:not(.print-sheet *),
+html.dark .text-amber-600:not(.print-sheet *) { color: #fbbf24 !important; }
+html.dark .text-blue-800:not(.print-sheet *) { color: #60a5fa !important; }
+html.dark .text-red-700:not(.print-sheet *) { color: #f87171 !important; }
 
 /* Sticky mobile bottom bar & paper outer desk */
 html.dark .fit-paper-outer {
@@ -273,7 +307,7 @@ html.dark .bg-white\/95 {
   border-color: #334155 !important;
 }
 
-/* Keep the A4 Paper Sheet pure white & crisp ink even in Night Mode */
+/* Keep the A4 Paper Sheet & its inline autocomplete menus pure white & crisp ink even in Night Mode */
 html.dark .print-sheet {
   color-scheme: light;
   background-color: #ffffff !important;
@@ -283,6 +317,11 @@ html.dark .print-sheet {
 }
 html.dark .print-sheet .sheet-input {
   color: #0f172a;
+}
+html.dark .print-sheet [role="listbox"] {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
 }
 
 /* Never apply night mode when printing or exporting PDF */
