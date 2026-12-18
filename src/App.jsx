@@ -14,6 +14,7 @@ import CloudSyncModal from './components/CloudSyncModal.jsx';
 import { DEFAULT_SETTINGS, duplicateCosting, newCosting, uid } from './lib/factories.js';
 import { resolveFormulas } from './lib/formulaDefs.js';
 import { executeCloudSync } from './lib/sync.js';
+import { createHistory, recordHistory, stepRedo, stepUndo } from './lib/history.js';
 
 const snapshot = (c) => JSON.stringify(c);
 
@@ -28,6 +29,11 @@ export default function App() {
   const [view, setView] = useState('paper'); // 'paper' | 'saved'
   const [draft, setDraft] = useState(() => newCosting(DEFAULT_SETTINGS));
   const [baseline, setBaseline] = useState(() => snapshot(draft));
+  const [draftAutoSaved, setDraftAutoSaved] = useState(false);
+  const [historyFlags, setHistoryFlags] = useState({ canUndo: false, canRedo: false });
+  const historyRef = useRef(createHistory());
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [clientsOpen, setClientsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -55,19 +61,108 @@ export default function App() {
         repository.costings.list(),
       ]);
       const fresh = newCosting(s);
+      const recovered = repository.draft.get(s);
       setSettings(s);
       setLibrary(lib);
       setClients(cli);
       setDescriptions(descs);
       setCostings(list);
-      setDraft(fresh);
-      setBaseline(snapshot(fresh));
+      if (recovered?.costing) {
+        const existing = list.find((c) => c.id === recovered.costing.id);
+        setDraft(recovered.costing);
+        setBaseline(snapshot(existing ?? fresh));
+        setDraftAutoSaved(true);
+        notify('Restored unsaved draft');
+      } else {
+        setDraft(fresh);
+        setBaseline(snapshot(fresh));
+      }
+      historyRef.current = createHistory();
+      setHistoryFlags({ canUndo: false, canRedo: false });
       setReady(true);
     })();
-  }, []);
+  }, [notify]);
 
   const dirty = snapshot(draft) !== baseline;
   const isSaved = useMemo(() => costings.some((c) => c.id === draft.id), [costings, draft.id]);
+
+  // Auto-save unsaved edits to localStorage so nothing is lost on refresh/app close
+  useEffect(() => {
+    if (!ready) return;
+    if (!dirty) {
+      repository.draft.clear();
+      setDraftAutoSaved(false);
+      return;
+    }
+    const timer = setTimeout(() => {
+      repository.draft.save(draft);
+      setDraftAutoSaved(true);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [ready, dirty, draft]);
+
+  const syncHistoryFlags = useCallback(() => {
+    setHistoryFlags({
+      canUndo: historyRef.current.past.length > 0,
+      canRedo: historyRef.current.future.length > 0,
+    });
+  }, []);
+
+  const handleDraftChange = useCallback(
+    (updater) => {
+      setDraft((cur) => {
+        const next = typeof updater === 'function' ? updater(cur) : updater;
+        if (!next || next === cur || snapshot(next) === snapshot(cur)) return cur;
+        historyRef.current = recordHistory(historyRef.current, cur, Date.now());
+        setHistoryFlags({
+          canUndo: historyRef.current.past.length > 0,
+          canRedo: false,
+        });
+        return next;
+      });
+    },
+    [],
+  );
+
+  const handleUndo = useCallback(() => {
+    const res = stepUndo(historyRef.current, draftRef.current);
+    if (!res.changed) return;
+    historyRef.current = res.history;
+    setDraft(res.state);
+    syncHistoryFlags();
+  }, [syncHistoryFlags]);
+
+  const handleRedo = useCallback(() => {
+    const res = stepRedo(historyRef.current, draftRef.current);
+    if (!res.changed) return;
+    historyRef.current = res.history;
+    setDraft(res.state);
+    syncHistoryFlags();
+  }, [syncHistoryFlags]);
+
+  // Keyboard shortcuts: Ctrl+Z / Cmd+Z (Undo) & Ctrl+Y / Cmd+Shift+Z (Redo)
+  useEffect(() => {
+    const modalOpen = libraryOpen || clientsOpen || settingsOpen || formulasOpen || syncOpen;
+    if (view !== 'paper' || modalOpen) return;
+    const onKeyDown = (e) => {
+      const mod = e.ctrlKey || e.metaKey;
+      if (!mod || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key === 'z' && !e.shiftKey) {
+        if (historyRef.current.past.length > 0) {
+          e.preventDefault();
+          handleUndo();
+        }
+      } else if (key === 'y' || (key === 'z' && e.shiftKey)) {
+        if (historyRef.current.future.length > 0) {
+          e.preventDefault();
+          handleRedo();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [view, libraryOpen, clientsOpen, settingsOpen, formulasOpen, syncOpen, handleUndo, handleRedo]);
 
   // warn on tab close with unsaved edits
   useEffect(() => {
@@ -82,6 +177,10 @@ export default function App() {
 
   const loadIntoPaper = (costing) => {
     const copy = structuredClone(costing);
+    repository.draft.clear();
+    setDraftAutoSaved(false);
+    historyRef.current = createHistory();
+    setHistoryFlags({ canUndo: false, canRedo: false });
     setDraft(copy);
     setBaseline(snapshot(copy));
     setView('paper');
@@ -101,6 +200,8 @@ export default function App() {
       updatedAt: new Date().toISOString(),
     };
     await repository.costings.save(toSave);
+    repository.draft.clear();
+    setDraftAutoSaved(false);
     setCostings((list) => (list.some((c) => c.id === toSave.id) ? list.map((c) => (c.id === toSave.id ? toSave : c)) : [toSave, ...list]));
     setDraft(toSave);
     setBaseline(snapshot(toSave));
@@ -128,6 +229,10 @@ export default function App() {
     setCostings((list) => list.filter((x) => x.id !== c.id));
     if (c.id === draft.id) {
       const fresh = newCosting(settings);
+      repository.draft.clear();
+      setDraftAutoSaved(false);
+      historyRef.current = createHistory();
+      setHistoryFlags({ canUndo: false, canRedo: false });
       setDraft(fresh);
       setBaseline(snapshot(fresh));
     }
@@ -306,8 +411,13 @@ export default function App() {
           <PreviewPage
             costing={draft}
             dirty={dirty}
+            draftAutoSaved={draftAutoSaved}
             isSaved={isSaved}
-            onChange={setDraft}
+            canUndo={historyFlags.canUndo}
+            canRedo={historyFlags.canRedo}
+            onUndo={handleUndo}
+            onRedo={handleRedo}
+            onChange={handleDraftChange}
             onSave={handleSave}
             onNew={handleNew}
             onOpenFormulas={() => setFormulasOpen(true)}

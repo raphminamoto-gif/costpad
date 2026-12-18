@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Calculator, ChevronDown, FileDown, FilePlus2, FileSpreadsheet, FileText, Plus, Printer, Receipt, Ruler, Save, Scissors, Sigma, SlidersHorizontal } from 'lucide-react';
+import { Calculator, ChevronDown, FileDown, FilePlus2, FileSpreadsheet, FileText, Plus, Printer, Receipt, Redo2, Ruler, Save, Scissors, Sigma, SlidersHorizontal, Undo2 } from 'lucide-react';
 import { computeCosting, lineTotal, toNum } from '../lib/calc.js';
 import { fmtDate, fmtNumber2, fmtPercent, fmtQty } from '../lib/format.js';
 import { isBlankRow, newConsumableRow, newLaborRow } from '../lib/factories.js';
@@ -1026,7 +1026,20 @@ function ExcelFormulaSidePanel({ costing, r, symbol, formulas, onRollWidth, onOp
   );
 }
 
-export default function PreviewPage({ costing, dirty = false, isSaved = false, onChange, onSave, onNew, onOpenFormulas }) {
+export default function PreviewPage({
+  costing,
+  dirty = false,
+  draftAutoSaved = false,
+  isSaved = false,
+  canUndo = false,
+  canRedo = false,
+  onUndo,
+  onRedo,
+  onChange,
+  onSave,
+  onNew,
+  onOpenFormulas,
+}) {
   const { settings, money, symbol, formulas } = useApp();
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const [mobileTab, setMobileTab] = useState('paper'); // 'npd' | 'costing' | 'paper' | 'export'
@@ -1342,7 +1355,12 @@ export default function PreviewPage({ costing, dirty = false, isSaved = false, o
           costing={costing}
           r={r}
           dirty={dirty}
+          draftAutoSaved={draftAutoSaved}
           isSaved={isSaved}
+          canUndo={canUndo}
+          canRedo={canRedo}
+          onUndo={onUndo}
+          onRedo={onRedo}
           tab={mobileTab}
           onTab={setMobileTab}
           paperNode={mobileTab === 'paper' ? sheetsMarkup : null}
@@ -1377,8 +1395,11 @@ export default function PreviewPage({ costing, dirty = false, isSaved = false, o
                 {isSaved ? 'Edit costing' : 'New costing'}
               </span>
               {dirty && (
-                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
-                  Unsaved
+                <span
+                  className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900"
+                  title={draftAutoSaved ? 'Your edits are auto-saved locally as a draft' : 'Unsaved changes'}
+                >
+                  {draftAutoSaved ? 'Draft saved' : 'Unsaved'}
                 </span>
               )}
             </div>
@@ -1596,6 +1617,32 @@ export default function PreviewPage({ costing, dirty = false, isSaved = false, o
                 </div>
               )}
             </div>
+
+            {(onUndo || onRedo) && (
+              <div className="inline-flex items-center rounded-md border border-slate-300 bg-white">
+                <button
+                  type="button"
+                  onClick={onUndo}
+                  disabled={!canUndo}
+                  aria-label="Undo"
+                  title="Undo (Ctrl+Z)"
+                  className="btn btn-ghost btn-sm !rounded-r-none !px-2 disabled:opacity-35"
+                >
+                  <Undo2 size={14} />
+                </button>
+                <div className="h-4 w-px bg-slate-200" />
+                <button
+                  type="button"
+                  onClick={onRedo}
+                  disabled={!canRedo}
+                  aria-label="Redo"
+                  title="Redo (Ctrl+Y)"
+                  className="btn btn-ghost btn-sm !rounded-l-none !px-2 disabled:opacity-35"
+                >
+                  <Redo2 size={14} />
+                </button>
+              </div>
+            )}
 
             {onNew && (
               <button className="btn btn-ghost btn-sm" onClick={onNew}>

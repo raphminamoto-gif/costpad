@@ -10,11 +10,13 @@ import {
   FileText,
   Maximize2,
   Plus,
+  Redo2,
   Ruler,
   Save,
   Scissors,
   Share2,
   Trash2,
+  Undo2,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -287,7 +289,12 @@ export default function MobileCostingWorkspace({
   costing,
   r,
   dirty,
+  draftAutoSaved = false,
   isSaved,
+  canUndo = false,
+  canRedo = false,
+  onUndo,
+  onRedo,
   tab,
   onTab,
   paperNode,
@@ -499,17 +506,42 @@ export default function MobileCostingWorkspace({
             </h1>
             {dirty && (
               <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
-                Unsaved
+                {draftAutoSaved ? 'Draft saved' : 'Unsaved'}
               </span>
             )}
           </div>
           {costing.client && <p className="truncate text-xs text-slate-500">{costing.client}</p>}
         </div>
-        {onNew && (
-          <button type="button" className="btn btn-outline btn-sm shrink-0" onClick={onNew}>
-            <FilePlus2 size={15} /> New
-          </button>
-        )}
+        <div className="flex shrink-0 items-center gap-1">
+          {(onUndo || onRedo) && (
+            <div className="inline-flex items-center rounded-md border border-slate-300 bg-white">
+              <button
+                type="button"
+                onClick={onUndo}
+                disabled={!canUndo}
+                aria-label="Undo"
+                className="btn btn-ghost btn-sm !rounded-r-none !px-2 disabled:opacity-35"
+              >
+                <Undo2 size={15} />
+              </button>
+              <div className="h-4 w-px bg-slate-200" />
+              <button
+                type="button"
+                onClick={onRedo}
+                disabled={!canRedo}
+                aria-label="Redo"
+                className="btn btn-ghost btn-sm !rounded-l-none !px-2 disabled:opacity-35"
+              >
+                <Redo2 size={15} />
+              </button>
+            </div>
+          )}
+          {onNew && (
+            <button type="button" className="btn btn-outline btn-sm shrink-0" onClick={onNew}>
+              <FilePlus2 size={15} /> New
+            </button>
+          )}
+        </div>
       </div>
 
       {/* 4-Tab Segmented Switcher */}

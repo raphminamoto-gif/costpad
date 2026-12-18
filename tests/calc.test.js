@@ -4,6 +4,7 @@ import { computeCosting, computeRscBoard, computeTooling, lineTotal, round2, mar
 import { evalCellInput, evaluate } from '../src/lib/formula.js';
 import { resolveFormulas } from '../src/lib/formulaDefs.js';
 import { mergeBundles } from '../src/lib/sync.js';
+import { createHistory, recordHistory, stepRedo, stepUndo } from '../src/lib/history.js';
 import { buildCsv } from '../src/lib/csv.js';
 import { duplicateCosting, newCosting } from '../src/lib/factories.js';
 
@@ -378,4 +379,36 @@ test('cloud sync mergeBundles: Smart Merge, Two-Way Sync with removals, Push ove
   const pulled = mergeBundles(local, remote, 'pull').nextLocal;
   assert.equal(pulled.costings.length, 3);
   assert.equal(pulled.costings.find((x) => x.id === 'c1').title, 'Remote Older');
+});
+
+test('undo/redo history stack: burst coalescing, undo, redo, and clearing redo on new edit', () => {
+  let h = createHistory();
+  // Typing burst: '5' -> '53' -> '535' within 650ms groups into 1 undo step
+  h = recordHistory(h, { v: '' }, 1000);
+  h = recordHistory(h, { v: '5' }, 1150);
+  h = recordHistory(h, { v: '53' }, 1300);
+  assert.equal(h.past.length, 1);
+  assert.equal(h.past[0].v, '');
+
+  // Pause > 650ms starts a second undo step
+  h = recordHistory(h, { v: '535' }, 2500);
+  assert.equal(h.past.length, 2);
+
+  // Undo back to '535', then to ''
+  const u1 = stepUndo(h, { v: '535-box' });
+  assert.equal(u1.changed, true);
+  assert.equal(u1.state.v, '535');
+  const u2 = stepUndo(u1.history, u1.state);
+  assert.equal(u2.state.v, '');
+  const u3 = stepUndo(u2.history, u2.state);
+  assert.equal(u3.changed, false);
+
+  // Redo forward to '535'
+  const r1 = stepRedo(u2.history, u2.state);
+  assert.equal(r1.changed, true);
+  assert.equal(r1.state.v, '535');
+
+  // New edit clears redo stack
+  const afterEdit = recordHistory(r1.history, r1.state, 4000);
+  assert.equal(afterEdit.future.length, 0);
 });

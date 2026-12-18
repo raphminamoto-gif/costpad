@@ -14,6 +14,7 @@ const KEYS = {
   settings: 'costpad:v1:settings',
   tombstones: 'costpad:v1:tombstones',
   syncConfig: 'costpad:v1:syncConfig',
+  draft: 'costpad:v1:draft',
 };
 
 const EMPTY_TOMBSTONES = { costings: {}, library: {}, clients: {}, descriptions: {} };
@@ -195,6 +196,31 @@ const localStorageRepository = {
         clients: { ...(bundle.tombstones?.clients ?? {}) },
         descriptions: { ...(bundle.tombstones?.descriptions ?? {}) },
       });
+    },
+  },
+  draft: {
+    get(settings) {
+      const saved = read(KEYS.draft, null);
+      if (!saved || !saved.costing) return null;
+      const s = settings ?? { ...DEFAULT_SETTINGS, ...read(KEYS.settings, {}) };
+      return {
+        costing: normalizeCosting(saved.costing, s),
+        savedAt: saved.savedAt || null,
+      };
+    },
+    save(costing) {
+      try {
+        write(KEYS.draft, { costing, savedAt: new Date().toISOString() });
+      } catch {
+        // Ignore quota errors on private/full storage
+      }
+    },
+    clear() {
+      try {
+        localStorage.removeItem(KEYS.draft);
+      } catch {
+        // Ignore storage errors
+      }
     },
   },
 };
