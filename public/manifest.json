@@ -2,7 +2,7 @@
   "name": "CostPad — Packaging Costing",
   "short_name": "CostPad",
   "description": "Fast product & project costing with printable NPD (CSFO02-03A) and Costing Breakdown (EFO01-01A) sheets.",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#f1f5f9",
   "theme_color": "#0f172a",
