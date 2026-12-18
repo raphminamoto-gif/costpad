@@ -34,6 +34,7 @@ export default function App() {
   const historyRef = useRef(createHistory());
   const draftRef = useRef(draft);
   draftRef.current = draft;
+  const saveRef = useRef(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [clientsOpen, setClientsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -140,7 +141,7 @@ export default function App() {
     syncHistoryFlags();
   }, [syncHistoryFlags]);
 
-  // Keyboard shortcuts: Ctrl+Z / Cmd+Z (Undo) & Ctrl+Y / Cmd+Shift+Z (Redo)
+  // Keyboard shortcuts: Ctrl+S (Save), Ctrl+Z / Cmd+Z (Undo) & Ctrl+Y / Cmd+Shift+Z (Redo)
   useEffect(() => {
     const modalOpen = libraryOpen || clientsOpen || settingsOpen || formulasOpen || syncOpen;
     if (view !== 'paper' || modalOpen) return;
@@ -148,7 +149,10 @@ export default function App() {
       const mod = e.ctrlKey || e.metaKey;
       if (!mod || e.altKey) return;
       const key = e.key.toLowerCase();
-      if (key === 'z' && !e.shiftKey) {
+      if (key === 's' && !e.shiftKey) {
+        e.preventDefault();
+        saveRef.current?.();
+      } else if (key === 'z' && !e.shiftKey) {
         if (historyRef.current.past.length > 0) {
           e.preventDefault();
           handleUndo();
@@ -207,6 +211,7 @@ export default function App() {
     setBaseline(snapshot(toSave));
     notify('Costing saved');
   };
+  saveRef.current = handleSave;
 
   const handleOpen = (c) => {
     if (c.id !== draft.id && !confirmDiscard()) return;

@@ -4,8 +4,6 @@ import { computeCosting, lineTotal, toNum } from '../lib/calc.js';
 import { fmtDate, fmtNumber2, fmtPercent, fmtQty } from '../lib/format.js';
 import { isBlankRow, newConsumableRow, newLaborRow } from '../lib/factories.js';
 import { downloadCsv } from '../lib/csv.js';
-import { downloadExcel } from '../lib/excel.js';
-import { downloadPdf } from '../lib/pdf.js';
 import { isNativeApp } from '../lib/saveFile.js';
 import { useMediaQuery } from '../lib/useMediaQuery.js';
 import { useApp } from '../context/AppContext.jsx';
@@ -1132,6 +1130,7 @@ export default function PreviewPage({
           : opts.showNpdForm === false && opts.showCostingForm !== false
             ? 'costing'
             : 'npd_costing';
+      const { downloadPdf } = await import('../lib/pdf.js');
       await downloadPdf(sheetsRef.current, costing, suffix);
     } catch (err) {
       console.error('PDF export failed:', err);
@@ -1143,6 +1142,7 @@ export default function PreviewPage({
 
   const handleExportExcel = async () => {
     try {
+      const { downloadExcel } = await import('../lib/excel.js');
       await downloadExcel(costing, { settings, hideProfit, formulas });
     } catch (err) {
       console.error('Excel export failed:', err);
@@ -1650,7 +1650,7 @@ export default function PreviewPage({
               </button>
             )}
             {onSave && (
-              <button className="btn btn-primary btn-sm" onClick={onSave} data-testid="save-btn">
+              <button className="btn btn-primary btn-sm" onClick={onSave} title="Save (Ctrl+S)" data-testid="save-btn">
                 <Save size={15} /> Save
               </button>
             )}
