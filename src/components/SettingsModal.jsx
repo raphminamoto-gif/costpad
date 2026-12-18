@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { X } from 'lucide-react';
+import { Lock, X } from 'lucide-react';
 import { CURRENCIES } from '../lib/format.js';
+import { hasPasscode } from '../lib/passcode.js';
 
 const toDateInput = (val) => {
   if (!val) return '';
@@ -79,6 +80,36 @@ export default function SettingsModal({ settings, onSave, onClose }) {
             </div>
           </div>
           <p className="text-xs text-slate-600">Defaults apply to new costings. Changing currency only changes the symbol — amounts are not converted.</p>
+          {hasPasscode() && (
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
+                <Lock size={14} className="text-amber-600" />
+                <span>Mobile Passcode</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => {
+                    onClose();
+                    window.dispatchEvent(new CustomEvent('costpad:lock', { detail: { mode: 'setup' } }));
+                  }}
+                >
+                  Change PIN
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    onClose();
+                    window.dispatchEvent(new CustomEvent('costpad:lock'));
+                  }}
+                >
+                  Lock Now
+                </button>
+              </div>
+            </div>
+          )}
         </div>
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" className="btn btn-outline" onClick={onClose}>Cancel</button>

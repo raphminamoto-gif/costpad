@@ -44,6 +44,14 @@ body { @apply bg-slate-100 text-slate-900 antialiased; font-family: var(--font-s
   to { opacity: 1; transform: translate(-50%, 0) scale(1); }
 }
 
+@keyframes cp-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(6px); }
+}
+
 .animate-fade-in { animation: cp-fade-in 180ms var(--ease-spring) both; }
 .animate-fade-up { animation: cp-fade-up 220ms var(--ease-spring) both; }
 .animate-pop-in { animation: cp-pop-in 180ms var(--ease-spring) both; transform-origin: top right; }
@@ -51,6 +59,7 @@ body { @apply bg-slate-100 text-slate-900 antialiased; font-family: var(--font-s
 .animate-slide-right { animation: cp-slide-right 240ms var(--ease-spring) both; }
 .animate-slide-down { animation: cp-slide-down 200ms var(--ease-spring) both; }
 .animate-toast-in { animation: cp-toast-in 240ms var(--ease-spring) both; }
+.animate-shake { animation: cp-shake 360ms ease-in-out both; }
 
 @layer components {
   .btn {

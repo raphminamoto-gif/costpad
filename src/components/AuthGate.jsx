@@ -1,22 +1,59 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Lock, Mail } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { isNativeApp } from '../lib/saveFile.js';
+import { useMediaQuery } from '../lib/useMediaQuery.js';
+import { isSessionUnlocked, markSessionUnlocked } from '../lib/passcode.js';
+import MobilePasscodeScreen from './MobilePasscodeScreen.jsx';
 import logoUrl from '../assets/logo.png';
 import appIconUrl from '../assets/app-icon.png';
 
 /**
- * Protected Route Gate: requires a verified Supabase Auth session before
- * rendering the CostPad workspace. Persists sessions in localStorage so
- * signed-in users can keep working offline on both PC & Android APK.
+ * Protected Route Gate:
+ * - On Mobile / Android APK: uses an offline-first 4-digit phone-lockscreen Passcode
+ *   so the app works with zero internet required (Cloud Sync can still be linked anytime).
+ * - On Desktop PC: requires a verified Supabase Auth session.
  */
 export default function AuthGate({ children }) {
   const { user, loading, signIn, signUp, resetPassword } = useAuth();
+  const isDesktop = useMediaQuery('(min-width: 1024px) and (min-height: 500px)');
+  const usePasscodeGate = isNativeApp() || !isDesktop;
+  const [unlocked, setUnlocked] = useState(() => isSessionUnlocked());
+  const [pinInitialMode, setPinInitialMode] = useState(undefined);
   const [mode, setMode] = useState('signin'); // 'signin' | 'signup' | 'reset'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
+
+  // Allow locking or changing passcode from anywhere (Header menu / Settings)
+  useEffect(() => {
+    const onLock = (e) => {
+      markSessionUnlocked(false);
+      setPinInitialMode(e?.detail?.mode);
+      setUnlocked(false);
+    };
+    window.addEventListener('costpad:lock', onLock);
+    return () => window.removeEventListener('costpad:lock', onLock);
+  }, []);
+
+  // Mobile / Android APK: 100% offline passcode lockscreen (never waits on internet)
+  if (usePasscodeGate) {
+    if (!unlocked) {
+      return (
+        <MobilePasscodeScreen
+          initialMode={pinInitialMode}
+          onUnlocked={() => {
+            markSessionUnlocked(true);
+            setPinInitialMode(undefined);
+            setUnlocked(true);
+          }}
+        />
+      );
+    }
+    return children;
+  }
 
   if (loading) {
     return (

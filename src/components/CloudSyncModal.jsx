@@ -8,10 +8,12 @@ import {
   CloudUpload,
   GitMerge,
   LogOut,
+  Mail,
   RefreshCw,
   User,
   X,
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext.jsx';
 
 const fmtTime = (iso) => {
   if (!iso) return 'Never';
@@ -26,13 +28,49 @@ const fmtTime = (iso) => {
  * Signed-in users sync automatically across PC Web & Android APK via Supabase RLS.
  */
 export default function CloudSyncModal({ user, config, syncing, onSaveConfig, onRunSync, onSignOut, onClose }) {
+  const { signIn, signUp } = useAuth();
   const [form, setForm] = useState({
     autoSync: config.autoSync !== false,
     autoMode: config.autoMode || 'merge_with_deletes',
   });
   const [status, setStatus] = useState(null); // { ok: boolean, message: string }
+  const [authMode, setAuthMode] = useState('signin');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
 
   const online = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
+
+  const handleAuthSubmit = async (e) => {
+    e.preventDefault();
+    const cleanEmail = authEmail.trim();
+    if (!cleanEmail || authPassword.length < 6) {
+      setStatus({ ok: false, message: 'Enter a valid email and a password (6+ characters).' });
+      return;
+    }
+    setAuthBusy(true);
+    setStatus(null);
+    try {
+      if (authMode === 'signin') {
+        const { error } = await signIn(cleanEmail, authPassword);
+        if (error) setStatus({ ok: false, message: error.message });
+        else setStatus({ ok: true, message: 'Signed in! You can now sync with the cloud.' });
+      } else {
+        const { data, error } = await signUp(cleanEmail, authPassword);
+        if (error) setStatus({ ok: false, message: error.message });
+        else if (!data.session) {
+          setStatus({ ok: true, message: 'Account created! Check your email to confirm, then sign in.' });
+          setAuthMode('signin');
+        } else {
+          setStatus({ ok: true, message: 'Account created and signed in!' });
+        }
+      }
+    } catch (err) {
+      setStatus({ ok: false, message: err?.message || 'Sign in failed — check internet connection.' });
+    } finally {
+      setAuthBusy(false);
+    }
+  };
 
   const triggerSync = async (mode, confirmMsg) => {
     if (confirmMsg && !window.confirm(confirmMsg)) return;
@@ -62,6 +100,68 @@ export default function CloudSyncModal({ user, config, syncing, onSaveConfig, on
         </header>
 
         <div className="flex-1 space-y-4 overflow-y-auto p-4">
+          {!user ? (
+            /* Optional Cloud Account Sign-In (for Mobile Passcode users who want PC ↔ Phone sync) */
+            <form onSubmit={handleAuthSubmit} className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900">Connect Cloud Sync (Optional)</h3>
+                <p className="mt-0.5 text-xs text-slate-600">
+                  CostPad already works 100% offline with your passcode. Sign in when online to sync your costings between Phone &amp; PC.
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-200/70 p-1">
+                <button
+                  type="button"
+                  onClick={() => { setAuthMode('signin'); setStatus(null); }}
+                  className={`rounded-md py-1.5 text-xs font-extrabold ${authMode === 'signin' ? 'bg-slate-900 text-white' : 'text-slate-600'}`}
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setAuthMode('signup'); setStatus(null); }}
+                  className={`rounded-md py-1.5 text-xs font-extrabold ${authMode === 'signup' ? 'bg-slate-900 text-white' : 'text-slate-600'}`}
+                >
+                  Create Account
+                </button>
+              </div>
+              {status && (
+                <div className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-xs font-semibold ${status.ok ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-red-300 bg-red-50 text-red-900'}`}>
+                  {status.ok ? <CheckCircle2 size={15} className="mt-0.5 shrink-0" /> : <AlertTriangle size={15} className="mt-0.5 shrink-0" />}
+                  <span>{status.message}</span>
+                </div>
+              )}
+              <div>
+                <label className="label" htmlFor="sync-email">Email</label>
+                <div className="relative">
+                  <Mail size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    id="sync-email"
+                    type="email"
+                    className="input !pl-9"
+                    placeholder="you@company.com"
+                    value={authEmail}
+                    onChange={(e) => setAuthEmail(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="label" htmlFor="sync-pass">Password</label>
+                <input
+                  id="sync-pass"
+                  type="password"
+                  className="input"
+                  placeholder="••••••••"
+                  value={authPassword}
+                  onChange={(e) => setAuthPassword(e.target.value)}
+                />
+              </div>
+              <button type="submit" disabled={authBusy || !online} className="btn btn-primary w-full">
+                {!online ? 'Connect to internet to sign in' : authBusy ? 'Please wait…' : authMode === 'signin' ? 'Sign In & Enable Sync' : 'Create Account'}
+              </button>
+            </form>
+          ) : (
+            <>
           {/* Signed-in Account Card */}
           <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
             <div className="flex min-w-0 items-center gap-2.5">
@@ -213,6 +313,8 @@ export default function CloudSyncModal({ user, config, syncing, onSaveConfig, on
               </div>
             )}
           </section>
+            </>
+          )}
         </div>
       </div>
     </div>

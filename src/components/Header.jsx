@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { BookOpen, Building2, Cloud, FilePenLine, FolderOpen, Menu, Moon, Settings, Sigma, Sun, X } from 'lucide-react';
+import { BookOpen, Building2, Cloud, FilePenLine, FolderOpen, Lock, Menu, Moon, Settings, Sigma, Sun, X } from 'lucide-react';
 import appIconUrl from '../assets/app-icon.png';
+import { hasPasscode } from '../lib/passcode.js';
 
 const Tab = ({ active, onClick, icon: Icon, label, badge, testId }) => (
   <button
@@ -169,6 +170,9 @@ export default function Header({
                 { icon: Sigma, label: 'Formulas', onClick: onOpenFormulas },
                 { icon: Cloud, label: 'Cloud Sync & Account', onClick: onOpenSync },
                 { icon: darkMode ? Sun : Moon, label: darkMode ? 'Switch to Light Mode' : 'Switch to Night Mode', onClick: onToggleDark },
+                ...(hasPasscode()
+                  ? [{ icon: Lock, label: 'Lock App (Passcode)', onClick: () => window.dispatchEvent(new CustomEvent('costpad:lock')) }]
+                  : []),
                 { icon: Settings, label: 'Settings', onClick: onOpenSettings },
               ].map((item) => {
                 const Icon = item.icon;

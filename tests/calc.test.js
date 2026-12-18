@@ -5,6 +5,7 @@ import { evalCellInput, evaluate } from '../src/lib/formula.js';
 import { resolveFormulas } from '../src/lib/formulaDefs.js';
 import { mergeBundles } from '../src/lib/sync.js';
 import { createHistory, recordHistory, stepRedo, stepUndo } from '../src/lib/history.js';
+import { hashPasscode } from '../src/lib/passcode.js';
 import { buildCsv } from '../src/lib/csv.js';
 import { duplicateCosting, newCosting } from '../src/lib/factories.js';
 
@@ -411,4 +412,13 @@ test('undo/redo history stack: burst coalescing, undo, redo, and clearing redo o
   // New edit clears redo stack
   const afterEdit = recordHistory(r1.history, r1.state, 4000);
   assert.equal(afterEdit.future.length, 0);
+});
+
+test('mobile passcode hashing is deterministic and distinguishes PINs', async () => {
+  const h1 = await hashPasscode('1234');
+  const h2 = await hashPasscode('1234');
+  const h3 = await hashPasscode('4321');
+  assert.equal(h1, h2);
+  assert.notEqual(h1, h3);
+  assert.ok(!h1.includes('1234'));
 });
